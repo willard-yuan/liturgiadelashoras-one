@@ -50,3 +50,10 @@ table, th, td {
 .normal {
   font-family: Verdana, Arial
 }
+
+.prayer-heading {
+  margin: 0 0 0.65em;
+  color: #a00000;
+  font-size: 1.35em;
+  line-height: 1.25;
+}

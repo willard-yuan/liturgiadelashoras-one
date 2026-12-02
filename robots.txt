@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://liturgiadelashoras.one/sitemap.xml
