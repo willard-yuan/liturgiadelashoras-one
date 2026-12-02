@@ -21,10 +21,12 @@ find "$OUT" -mindepth 1 -delete
     --exclude='./.git' \
     --exclude='./.workbuddy' \
     --exclude='./dist' \
+    --exclude='./.wrangler' \
     --exclude='./scripts' \
     --exclude='./.gitignore' \
     --exclude='./readme.md' \
     --exclude='./_config.yml' \
+    --exclude='./wrangler.jsonc' \
     . ) | ( cd "$OUT" && tar -xf - )
 
 find "$OUT" -type f -name '.DS_Store' -delete
