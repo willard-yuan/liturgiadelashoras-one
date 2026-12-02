@@ -57,5 +57,9 @@ cat > "$OUT/404.html" <<'HTML'
 </html>
 HTML
 
+# Add the tracker to every published HTML page, including generated pages.
+find "$OUT" -type f \( -name '*.htm' -o -name '*.html' \) \
+    -exec node "$ROOT/scripts/add-analytics.mjs" {} +
+
 count=$(find "$OUT" -type f | wc -l | tr -d ' ')
 printf 'Built %s files into %s\n' "$count" "$OUT"
