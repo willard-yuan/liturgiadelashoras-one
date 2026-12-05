@@ -11,7 +11,7 @@ const monthFormat = new Intl.DateTimeFormat("es", { month: "long", year: "numeri
 
 const sync = join(output, "sync");
 const months = [];
-const sitemapPaths = ["/"];
+const sitemapPaths = ["/", "/about/", "/contact/", "/privacy/", "/terms-conditions/", "/disclaimer/", "/sitemap/"];
 
 for (const year of directories(sync).filter((name) => /^\d{4}$/.test(name)).reverse()) {
   const yearPath = join(sync, year);

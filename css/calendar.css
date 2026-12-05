@@ -1,7 +1,9 @@
+@import url("/css/theme.css");
+
 body {
   margin: 1rem;
-  background: #ffffcc;
-  color: #222;
+  background: var(--site-bg);
+  color: var(--site-text);
   font-family: Verdana, Arial, sans-serif;
   line-height: 1.5;
 }
@@ -13,6 +15,7 @@ main {
 }
 
 h1 {
+  color: var(--site-accent);
   margin-block: 0 1rem;
   line-height: 1.2;
 }
@@ -36,26 +39,32 @@ h1 {
 .calendar th,
 .calendar a {
   border-radius: 0.4rem;
-  background: #e4e4d8;
+  background: var(--site-date-bg);
 }
 
 .calendar a {
   display: block;
   padding-block: 0.5rem;
-  color: #000080;
+  color: var(--site-accent);
 }
 
 .calendar td:first-child a {
-  color: #8b1616;
+  color: var(--site-sunday);
 }
 
-.calendar td a:is(:hover, [aria-current="date"]) {
-  background: #424242;
-  color: #fff;
+.calendar td a:hover {
+  background: var(--site-date-hover);
+  color: var(--site-accent);
+}
+
+.calendar td a[aria-current="date"] {
+  background: var(--site-accent);
+  color: var(--site-surface);
+  font-weight: 700;
 }
 
 .calendar a:focus-visible {
-  outline: 2px solid #000080;
+  outline: 2px solid var(--site-accent);
   outline-offset: 1px;
 }
 
@@ -67,15 +76,15 @@ h1 {
 
 .home-guide {
   padding: clamp(1rem, 4vw, 1.75rem);
-  border: 1px solid #d5d7a9;
+  border: 1px solid var(--site-border);
   border-radius: 0.75rem;
-  background: #fffdeb;
+  background: #fffef6;
 }
 
 .home-guide h2,
 .home-sources h2 {
   margin: 0;
-  color: #224437;
+  color: var(--site-accent);
   line-height: 1.3;
 }
 
@@ -98,7 +107,7 @@ h1 {
   max-width: 42rem;
   margin: 2rem auto 0;
   padding-block: 0.75rem;
-  border-block-start: 1px solid #d5d7a9;
+  border-block-start: 1px solid var(--site-border);
 }
 
 .site-footer nav {
@@ -114,5 +123,5 @@ h1 {
 
 .home-sources a,
 .site-footer a {
-  color: #225744;
+  color: var(--site-accent);
 }

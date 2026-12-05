@@ -35,3 +35,31 @@ Your Pages site will use the layout and styles from the Jekyll theme you have se
 ### Support or Contact
 
 Having trouble with Pages? Check out our [documentation](https://help.github.com/categories/github-pages-basics/) or [contact support](https://github.com/contact) and we’ll help you sort it out.
+
+### Information pages and footer
+
+The information pages live in `about/`, `contact/`, `privacy/`,
+`terms-conditions/` and `disclaimer/`. Keep the contact address and privacy
+statements consistent with the services actually enabled on the site.
+
+`sh scripts/build.sh` generates the human-readable `/sitemap/`, updates
+`/sitemap.xml`, and adds the shared footer through `scripts/build-site-info.mjs`.
+Footer styling is scoped in `css/site-info.css`; existing prayer text and
+calendar styling are retained. The `/privacy/#contacto` link remains supported.
+
+After building, run `python3 scripts/check-site-info.py` (Node.js must be on
+PATH) to check information-page metadata, footer links, sitemap URLs, and
+preservation of the prayer bodies. Update the privacy disclosure and applicable
+consent setup before enabling advertising; the current site has no ad scripts.
+
+### Date and prayer reading interface
+
+`scripts/build-sample-pages.mjs` now formats all date and prayer pages after
+metadata generation, including liturgical variants. Original source documents,
+URLs and SEO metadata remain unchanged. Shared styles and reading controls live
+in `css/sample-pages.css` and `js/sample-reading.js` (names retained from the
+approved prototypes). Red rubrics remain red; historical notes retain brown.
+The chapter index is generated from each prayer's actual sections, and text
+size preferences persist across prayer pages. Content and navigation work
+without JavaScript. The integrity check compares every original prayer/date
+body as ordered text and checks H1 and SEO tags against the metadata build.

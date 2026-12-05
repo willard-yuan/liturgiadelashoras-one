@@ -22,6 +22,7 @@ find "$OUT" -mindepth 1 -delete
     --exclude='./.workbuddy' \
     --exclude='./dist' \
     --exclude='./.wrangler' \
+    --exclude='./.tranco' \
     --exclude='./scripts' \
     --exclude='./.gitignore' \
     --exclude='./readme.md' \
@@ -32,6 +33,7 @@ find "$OUT" -mindepth 1 -delete
 find "$OUT" -type f -name '.DS_Store' -delete
 
 node "$ROOT/scripts/build-calendar.mjs" "$OUT"
+node "$ROOT/scripts/build-sample-pages.mjs" "$OUT"
 
 # Cloudflare-compatible directory indexes (one per index.htm).
 find "$OUT" -type f -name 'index.htm' -print | while IFS= read -r f; do
@@ -49,13 +51,15 @@ cat > "$OUT/404.html" <<'HTML'
   <link rel="icon" href="/images/favicon.ico?v=2" type="image/x-icon">
   <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-180x180.png?v=2">
 </head>
-<body style="font-family:Verdana,Arial,sans-serif;background:#ffffcc;text-align:center;padding:3rem">
+<body style="font-family:Verdana,Arial,sans-serif;background:var(--site-bg,#f7f5e8);text-align:center;padding:3rem">
   <h1>P&aacute;gina no encontrada</h1>
   <p>La p&aacute;gina solicitada no existe.</p>
   <p><a href="/">Volver al calendario</a></p>
 </body>
 </html>
 HTML
+
+node "$ROOT/scripts/build-site-info.mjs" "$OUT"
 
 # Add the tracker to every published HTML page, including generated pages.
 find "$OUT" -type f \( -name '*.htm' -o -name '*.html' \) \

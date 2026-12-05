@@ -1,0 +1,81 @@
+import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
+const output = process.argv[2];
+const origin = 'https://liturgiadelashoras.one';
+const links = [
+  ['/about/', 'Sobre este sitio'], ['/contact/', 'Contacto'],
+  ['/privacy/', 'Política de privacidad'], ['/terms-conditions/', 'Términos y condiciones'],
+  ['/disclaimer/', 'Aviso de responsabilidad'], ['/sitemap/', 'Mapa del sitio'],
+];
+const ascii = value => value.replace(/[^\x00-\x7f]/g, char => `&#${char.codePointAt(0)};`);
+const year = new Intl.DateTimeFormat('en', {year: 'numeric', timeZone: 'Asia/Shanghai'}).format(new Date());
+
+// A human-readable index complements the existing machine-readable sitemap.
+const xml = readFileSync(join(output, 'sitemap.xml'), 'utf8');
+const dates = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)]
+  .map(match => new URL(match[1]).pathname)
+  .filter(path => /^\/sync\/\d{4}\/\w+\/\d{2}\/$/.test(path));
+const dateLinks = dates.map(path => {
+  const day = readFileSync(join(output, path.slice(1), 'index.htm'), 'utf8');
+  const title = /<title>([\s\S]*?)<\/title>/i.exec(day)?.[1] ?? path;
+  return `<li><a href="${path}">${title.replace(/^Liturgia de las Horas del /, '')}</a></li>`;
+});
+const template = readFileSync(join(output, 'about/index.htm'), 'utf8');
+const sitemap = template
+  .replaceAll('Sobre este sitio', 'Mapa del sitio')
+  .replaceAll(`${origin}/about/`, `${origin}/sitemap/`)
+  .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/g, '$1Encuentra el calendario, las fechas de oración y las páginas de información de Liturgia de las Horas.')
+  .replace(/<p class="info-updated">[\s\S]*?<\/main>/, `<p class="info-lead">Encuentra las páginas de información y las fechas de oración disponibles.</p>
+    <h2>Información del sitio</h2><ul><li><a href="/">Calendario de oración e introducción</a></li>${links.filter(([path]) => path !== '/sitemap/').map(([path, title]) => `<li><a href="${path}">${title}</a></li>`).join('')}</ul>
+    <h2>Fechas disponibles</h2><p>Cada fecha enlaza con sus horas de oración. Solo se incluyen fechas con contenido publicado.</p><ul class="sitemap-dates">${dateLinks.join('')}</ul>
+    <h2>Mapa XML</h2><p><a href="/sitemap.xml">Consultar el sitemap XML</a> para buscadores.</p></main>`);
+mkdirSync(join(output, 'sitemap'), {recursive: true});
+for (const file of ['index.htm', 'index.html']) writeFileSync(join(output, 'sitemap', file), sitemap);
+
+function footer(current) {
+  return ascii(`<footer class="site-info-footer" aria-label="Información de Liturgia de las Horas">
+    <nav aria-label="Información y políticas"><ul>${links.map(([path, title]) => `<li><a href="${path}"${current === path ? ' aria-current="page"' : ''}>${title}</a></li>`).join('')}</ul></nav>
+    <p class="footer-credit">© ${year} liturgiadelashoras.one <span aria-hidden="true">·</span> Textos litúrgicos: derechos de sus respectivos titulares.</p>
+  </footer>`);
+}
+
+// Legacy prayer documents leave formatting tags open and append hour links
+// after </html>. Close that formatting after the existing content so the footer
+// is a body-level landmark; never rewrite or re-encode the prayer itself.
+function closeLegacyFormatting(body) {
+  const stack = [];
+  const paired = new Set(['div','font','center','p','i','b','strong','a','table','tr','td','th']);
+  for (const match of body.matchAll(/<\s*(\/?)\s*([a-z][a-z0-9]*)\b[^>]*>/gi)) {
+    const name = match[2].toLowerCase();
+    if (!paired.has(name)) continue;
+    if (!match[1]) stack.push(name);
+    else {
+      const index = stack.lastIndexOf(name);
+      if (index >= 0) stack.splice(index, 1);
+    }
+  }
+  return stack.reverse().map(name => `</${name}>`).join('');
+}
+
+let count = 0;
+function visit(directory) {
+  for (const entry of readdirSync(directory, {withFileTypes: true})) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) { visit(path); continue; }
+    if (!/\.html?$/.test(entry.name)) continue;
+    let html = readFileSync(path, 'latin1');
+    const route = '/' + relative(output, path).replace(/index\.html?$/, '');
+    if (!/<body\b/i.test(html)) continue;
+    html = html.replace(/<footer\b[^>]*class="(?:site-footer|site-info-footer)"[^>]*>[\s\S]*?<\/footer>/gi, '');
+    if (!html.includes('/css/site-info.css')) html = html.replace(/<\/head>/i, '<link rel="stylesheet" href="/css/site-info.css">\n</head>');
+    const start = /<body\b[^>]*>/i.exec(html);
+    const head = html.slice(0, start.index + start[0].length);
+    const body = html.slice(head.length).replace(/<\/(?:body|html)\s*>/gi, '').trimEnd();
+    const closing = /\/sync\/\d{4}\//.test(route) ? closeLegacyFormatting(body) : '';
+    writeFileSync(path, `${head}${body}${closing}\n${footer(route)}\n</body>\n</html>\n`, 'latin1');
+    count++;
+  }
+}
+visit(output);
+console.log(`Added shared information footer to ${count} HTML files.`);

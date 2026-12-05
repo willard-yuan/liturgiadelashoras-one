@@ -1,0 +1,18 @@
+/* Shared palette for the calendar, prayer pages, information pages and footer. */
+:root {
+  --site-bg: #f7f5e8;
+  --site-surface: #fffef6;
+  --site-footer-bg: #eeedde;
+  --site-text: #30362e;
+  --site-muted: #62695c;
+  --site-accent: #285443;
+  --site-accent-hover: #1b3e30;
+  --site-border: #d8daca;
+  --site-date-bg: #eeedde;
+  --site-date-hover: #e2e7d9;
+  --site-sunday: #8b3d36;
+}
+body { background-color: var(--site-bg); color: var(--site-text); }
+a:link, a:visited { color: var(--site-accent); }
+a:hover { color: var(--site-accent-hover); }
+a:focus-visible { outline: 2px solid var(--site-accent); outline-offset: 3px; }
