@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
-const tracker = '<script defer fetchpriority="low" src="https://cloud.umami.is/script.js" data-website-id="dd8a391c-5aa0-44d7-bbb2-814f8e0b15fc" data-domains="liturgiadelashoras.one"></script>';
+const tracker = '<script defer src="https://umami.yongyuan.name/script.js" data-website-id="e8f187bd-fb22-4fcb-81b8-f87eda4138ce"></script>';
 
 for (const file of process.argv.slice(2)) {
   // Preserve the original bytes of pages that use legacy encodings.

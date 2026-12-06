@@ -4,3 +4,4 @@ dist/
 # Local / OS metadata
 .DS_Store
 .workbuddy/
+.wrangler/
