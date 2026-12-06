@@ -33,10 +33,15 @@ const sitemap = template
 mkdirSync(join(output, 'sitemap'), {recursive: true});
 for (const file of ['index.htm', 'index.html']) writeFileSync(join(output, 'sitemap', file), sitemap);
 
+// The code.market verification badge is only rendered on the homepage footer.
+const homeBadge = `<div data-codemarket-widget="nl_82132f8216d84d1a" data-theme-bg="#ffffff" data-theme-text="slate-600" data-layout="grid" data-show-branding="false">
+    <a href="https://code.market?code.market=verified" title="ai tools code.market"><img src="https://code.market/assets/manage-product/featured-logo-bright.svg" alt="ai tools code.market" /></a>
+  </div>`;
+
 function footer(current) {
   return ascii(`<footer class="site-info-footer" aria-label="Información de Liturgia de las Horas">
     <nav aria-label="Información y políticas"><ul>${links.map(([path, title]) => `<li><a href="${path}"${current === path ? ' aria-current="page"' : ''}>${title}</a></li>`).join('')}</ul></nav>
-    <p class="footer-credit">© ${year} liturgiadelashoras.one <span aria-hidden="true">·</span> Textos litúrgicos: derechos de sus respectivos titulares.</p>
+    <p class="footer-credit">© ${year} liturgiadelashoras.one <span aria-hidden="true">·</span> Textos litúrgicos: derechos de sus respectivos titulares.</p>${current === '/' ? `\n    ${homeBadge}` : ''}
   </footer>`);
 }
 
