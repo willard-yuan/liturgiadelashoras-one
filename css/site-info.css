@@ -17,9 +17,10 @@
   border-top: 1px solid var(--site-border);
 }
 .site-info-footer * { box-sizing: border-box; }
-.site-info-footer .footer-badges { display: flex; justify-content: center; margin-top: 1rem; }
-.site-info-footer .footer-badges a { max-width: 100%; padding: 0; }
-.site-info-footer .footer-badges img { display: block; max-width: 100%; height: auto; }
+.site-info-footer .footer-badges { display: flex; justify-content: center; align-items: center; gap: .75rem; margin-top: 1rem; }
+.site-info-footer .footer-badges > * { flex: 0 1 140px; min-width: 0; }
+.site-info-footer .footer-badges a:any-link { display: flex; max-width: 100%; min-height: 44px; padding: 0; }
+.site-info-footer .footer-badges img { display: block; width: 140px; max-width: 100%; height: auto; aspect-ratio: 140 / 39; object-fit: contain; }
 .site-info-footer nav { display: block; max-width: 75rem; margin: 0 auto; }
 .site-info-footer ul {
   display: flex;
