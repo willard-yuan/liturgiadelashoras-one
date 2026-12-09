@@ -42,6 +42,7 @@ function footer(current) {
   return ascii(`<footer class="site-info-footer" aria-label="Información de Liturgia de las Horas">
     <nav aria-label="Información y políticas"><ul>${links.map(([path, title]) => `<li><a href="${path}"${current === path ? ' aria-current="page"' : ''}>${title}</a></li>`).join('')}</ul></nav>
     <p class="footer-credit">© ${year} liturgiadelashoras.one <span aria-hidden="true">·</span> Textos litúrgicos: derechos de sus respectivos titulares.</p>${current === '/' ? `\n    ${homeBadge}` : ''}
+    ${current === '/' ? '<div class="footer-badges"><a href="https://twelve.tools" target="_blank" rel="noopener noreferrer"><img src="https://twelve.tools/badge0-white.svg" alt="Featured on Twelve Tools" width="200" height="54" loading="lazy" decoding="async"></a></div>' : ''}
   </footer>`);
 }
 
