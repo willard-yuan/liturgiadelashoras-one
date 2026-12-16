@@ -80,3 +80,6 @@
 }
 @media (max-height: 500px) { .sample-enhanced .sample-toolbar { position: static; } }
 @media print { .sample-site-header, .sample-toolbar, .sample-back, .sample-other-hours, .sample-breadcrumb { display: none; } .sample-main { max-width: none; padding: 0; } .sample-prayer { font-size: 12pt; } }
+
+.nearby { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; margin-top: 1.5rem; border-top: 1px solid var(--site-border); }
+@media print { .nearby { display: none; } }

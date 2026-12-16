@@ -13,6 +13,23 @@ const hours = {
 
 export const hourPages = Object.keys(hours);
 
+// Reviewed against the published calendar. Evening offices can start the next feast.
+const celebrations = {
+  "2026/dic/08": "Inmaculada Concepción",
+  "2026/dic/12": "Nuestra Señora de Guadalupe",
+  "2026/dic/24": "Nochebuena",
+  "2026/dic/25": "Navidad del Señor",
+  "2026/dic/26": "San Esteban",
+  "2026/dic/27": "Sagrada Familia",
+  "2026/dic/28": "Santos Inocentes",
+  "2026/dic/31": "Fin de año",
+};
+const evenings = {
+  "2026/dic/07": "Inmaculada Concepción",
+  "2026/dic/24": "Navidad del Señor",
+  "2026/dic/26": "Sagrada Familia",
+  "2026/dic/31": "Santa María, Madre de Dios",
+};
 const variantNames = {
   "2026/dic/12/2": "Nuestra Señora de Guadalupe",
   "2026/dic/13/1": "Santa Lucía",
@@ -24,7 +41,7 @@ const prayerBody = /<div\b[^>]*\bid=["']cuerpo["'][^>]*>/i;
 const legacyHourHeading = /^(\s*<font\b[^>]*>\s*)<strong>([\s\S]*?)<\/strong>([ \t]*<br\s*\/?>)?/i;
 
 export function writePrayerMetadata(dayDirectory, dayPath, date, entries, availableHours) {
-  writePrayerGroup(dayDirectory, date, availableHours, "", readHtml(join(dayDirectory, "index.htm")));
+  writePrayerGroup(dayDirectory, date, availableHours, celebrations[dayPath] ?? "", readHtml(join(dayDirectory, "index.htm")), dayPath);
 
   for (const entry of entries) {
     if (!entry.isDirectory() || !/^\d+$/.test(entry.name)) continue;
@@ -37,11 +54,11 @@ export function writePrayerMetadata(dayDirectory, dayPath, date, entries, availa
     const index = files.includes("index.htm") ? readHtml(join(directory, "index.htm")) : "";
     const variant = variantNames[`${dayPath}/${entry.name}`]
       ?? (/del propio del tiempo/i.test(index) ? "Propio del Tiempo" : `Variante ${entry.name}`);
-    writePrayerGroup(directory, date, variantHours, variant, index);
+    writePrayerGroup(directory, date, variantHours, variant, index, dayPath + "/" + entry.name);
   }
 }
 
-function writePrayerGroup(directory, date, availableHours, variant, index) {
+function writePrayerGroup(directory, date, availableHours, variant, index, dayPath) {
   const suffix = variant ? ` – ${variant}` : "";
 
   if (index) {
@@ -60,7 +77,10 @@ function writePrayerGroup(directory, date, availableHours, variant, index) {
     const order = file === "visperas.htm" && /^\s*(II?)\s/i.exec(headingLines[0] ?? "");
     const [name, summary] = hours[file];
     const hour = order ? `${order[1].toUpperCase()} ${name}` : name;
-    const heading = `${hour} del ${date}${suffix}`;
+    const evening = file === "visperas.htm" || file === "completas.htm";
+    const feast = evening && evenings[dayPath] ? evenings[dayPath]
+      : (order && order[1] === "I" || file === "completas.htm" && dayPath === "2026/dic/12") ? "" : variant;
+    const heading = `${hour} del ${date}${feast ? " – " + feast : ""}`;
     const description = `Reza ${heading} en español. ${summary}`;
     writePage(path, html, heading, description, opening, headingLines.slice(1));
   }
@@ -69,7 +89,9 @@ function writePrayerGroup(directory, date, availableHours, variant, index) {
 function writePage(path, html, heading, description, opening, extraHeadingLines = []) {
   const headingHtml = escapeHtml(heading);
   const title = `<title>${headingHtml}</title>`;
-  const meta = `<meta name="description" content="${escapeHtml(description)}">`;
+  const url = "https://liturgiadelashoras.one/sync/" + path.split("/sync/").at(-1).replace(/index\.htm$/, "");
+  const meta = `<link rel="canonical" href="${url}">
+  <meta name="description" content="${escapeHtml(description)}">`;
   const h1 = `<h1 class="prayer-heading">${headingHtml}</h1>`;
   const existingH1 = /(<h1\b[^>]*>)[\s\S]*?(<\/h1>)/i;
 
@@ -90,6 +112,7 @@ function writePage(path, html, heading, description, opening, extraHeadingLines 
     .replace(/<html\b([^>]*)>/i, (tag, attributes) => /\blang\s*=/i.test(attributes) ? tag : `<html lang="es"${attributes}>`)
     .replace(/<meta\b[^>]*\bcharset\s*=[^>]*>/i, '<meta charset="utf-8">')
     .replace(/<meta\b[^>]*\bname\s*=\s*["']description["'][^>]*>\s*/gi, "")
+    .replace(/<link\b[^>]*rel=["']canonical["'][^>]*>/gi, "")
     .replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, () => `${title}\n  ${meta}`)
     .replace(/<link\b[^>]*\brel=["'](?:shortcut icon|icon|apple-touch-icon)["'][^>]*>\s*/gi, "")
     .replace(/<\/head>/i, `  <link rel="icon" href="/images/favicon.ico?v=2" type="image/x-icon">

@@ -125,3 +125,20 @@ h1 {
 .site-footer a {
   color: var(--site-accent);
 }
+
+.daily {
+  margin: 1.25rem auto;
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  border-radius: .75rem;
+  padding: 1rem;
+  font-size: .9rem;
+}
+.daily time { display: block; font-weight: 700; font-size: 1.05rem; margin-bottom: .35rem; }
+.daily time::first-letter { text-transform: uppercase; }
+.daily nav, .daily-result div { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 1rem; }
+.daily nav { border-top: 1px solid var(--site-border); margin-top: .65rem; padding-top: .5rem; font-size: .82rem; }
+.daily a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: .2em; }
+.daily a.daily-action { display: flex; justify-content: center; margin: 1rem auto .25rem; max-width: 19rem; background: var(--site-accent); color: var(--site-surface); border-radius: .5rem; text-decoration: none; font-weight: bold; }
+.daily a.daily-action:hover { background: var(--site-accent-hover); }
+.home-guide p + h2 { margin-top: 1.5rem; }

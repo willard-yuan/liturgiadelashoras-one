@@ -16,6 +16,9 @@ const xml = readFileSync(join(output, 'sitemap.xml'), 'utf8');
 const dates = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)]
   .map(match => new URL(match[1]).pathname)
   .filter(path => /^\/sync\/\d{4}\/\w+\/\d{2}\/$/.test(path));
+const guides = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]).pathname)
+  .filter(path=>path!=='/' && !path.startsWith('/sync/') && !links.some(([url])=>url===path))
+  .map(path=>`<li><a href="${path}">${readFileSync(join(output,path,'index.htm'),'utf8').match(/<h1>(.*?)<\/h1>/)[1]}</a></li>`);
 const dateLinks = dates.map(path => {
   const day = readFileSync(join(output, path.slice(1), 'index.htm'), 'utf8');
   const title = /<title>([\s\S]*?)<\/title>/i.exec(day)?.[1] ?? path;
@@ -28,13 +31,14 @@ const sitemap = template
   .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/g, '$1Encuentra el calendario, las fechas de oración y las páginas de información de Liturgia de las Horas.')
   .replace(/<p class="info-updated">[\s\S]*?<\/main>/, `<p class="info-lead">Encuentra las páginas de información y las fechas de oración disponibles.</p>
     <h2>Información del sitio</h2><ul><li><a href="/">Calendario de oración e introducción</a></li>${links.filter(([path]) => path !== '/sitemap/').map(([path, title]) => `<li><a href="${path}">${title}</a></li>`).join('')}</ul>
+    <h2>Oraciones y guías</h2><ul>${guides.join('')}</ul>
     <h2>Fechas disponibles</h2><p>Cada fecha enlaza con sus horas de oración. Solo se incluyen fechas con contenido publicado.</p><ul class="sitemap-dates">${dateLinks.join('')}</ul>
     <h2>Mapa XML</h2><p><a href="/sitemap.xml">Consultar el sitemap XML</a> para buscadores.</p></main>`);
 mkdirSync(join(output, 'sitemap'), {recursive: true});
 for (const file of ['index.htm', 'index.html']) writeFileSync(join(output, 'sitemap', file), sitemap);
 
-// The code.market verification badge is only rendered on the homepage footer.
-const homeBadge = `<div data-codemarket-widget="nl_82132f8216d84d1a" data-theme-bg="#ffffff" data-theme-text="slate-600" data-layout="grid" data-show-branding="false">
+// Static homepage badge: third-party widget scripts must not rewrite its layout.
+const homeBadge = `<div class="footer-badge">
     <a href="https://code.market?code.market=verified" title="ai tools code.market"><img src="https://code.market/assets/manage-product/featured-logo-bright.svg" alt="ai tools code.market" width="140" height="39" loading="lazy" decoding="async" /></a>
   </div>`;
 
@@ -42,7 +46,7 @@ function footer(current) {
   return ascii(`<footer class="site-info-footer" aria-label="Información de Liturgia de las Horas">
     <nav aria-label="Información y políticas"><ul>${links.map(([path, title]) => `<li><a href="${path}"${current === path ? ' aria-current="page"' : ''}>${title}</a></li>`).join('')}</ul></nav>
     <p class="footer-credit">© ${year} liturgiadelashoras.one <span aria-hidden="true">·</span> Textos litúrgicos: derechos de sus respectivos titulares.</p>
-    ${current === '/' ? `<div class="footer-badges">${homeBadge}<a href="https://twelve.tools" target="_blank" rel="noopener noreferrer"><img src="https://twelve.tools/badge0-white.svg" alt="Featured on Twelve Tools" width="140" height="39" loading="lazy" decoding="async"></a></div>` : ''}
+    ${current === '/' ? `<div class="footer-badges">${homeBadge}<div class="footer-badge"><a href="https://twelve.tools" target="_blank" rel="noopener noreferrer"><img src="https://twelve.tools/badge0-white.svg" alt="Featured on Twelve Tools" width="140" height="39" loading="lazy" decoding="async"></a></div></div>` : ''}
   </footer>`);
 }
 

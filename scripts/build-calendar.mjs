@@ -1,3 +1,5 @@
+import {dailyPanel, publishGuides} from './daily.mjs';
+const published = {};
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { hourPages, writePrayerMetadata } from "./prayer-metadata.mjs";
@@ -44,6 +46,14 @@ for (const year of directories(sync).filter((name) => /^\d{4}$/.test(name)).reve
       writePrayerMetadata(directory, dayPath, formattedDate, entries, availableHours);
 
       const path = `/sync/${dayPath}/`;
+      const source = readFileSync(join(directory,'index.htm'),'utf8');
+      const text = source.split(/<center>/i)[1]?.split(/<\/center>/i)[0].replace(/<[^>]+>/g,' ') ?? '';
+      const season = /TIEMPO (?:DE |DEL )?(?:ADVIENTO|NAVIDAD|ORDINARIO|PASCUA|CUARESMA|PASCUAL)/i.exec(text)?.[0];
+      const week = /SEMANA\s+([IVX]+)\b/i.exec(text)?.[1];
+      const psalter = /Salterio\s+([IV]+)\b/i.exec(text)?.[1];
+      const feast = source.match(/<title>[^<]*? – ([^<]+)<\/title>/)?.[1];
+      const context = [season && season[0]+season.slice(1).toLowerCase(),week && 'Semana '+week,psalter && 'Salterio '+psalter,feast].filter(Boolean).join(' · ');
+      published[isoDate] = {path,date:formattedDate,context,hours:availableHours.map(f=>f.slice(0,-4))};
       days.set(dayNumber, `<a href="${path}" data-date="${isoDate}" aria-label="${formattedDate}">${dayNumber}</a>`);
       sitemapPaths.push(path, ...availableHours.map((file) => path + file));
     }
@@ -56,9 +66,10 @@ const calendar = months.join("\n") || "<p>No hay fechas disponibles.</p>";
 for (const page of ["index.htm", "sync/index.htm"]) {
   const file = join(output, page);
   const html = readFileSync(file, "utf8");
-  writeFileSync(file, html.replace("<!-- AVAILABLE_DATES -->", calendar));
+  writeFileSync(file, html.replace("<!-- AVAILABLE_DATES -->", calendar).replace("<!-- DAILY -->",dailyPanel(published)));
 }
 
+publishGuides(output,published,sitemapPaths);
 writeFileSync(join(output, "sitemap.xml"), [
   '<?xml version="1.0" encoding="UTF-8"?>',
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',

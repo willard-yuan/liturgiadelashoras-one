@@ -43,7 +43,15 @@ for slug in ['about','contact','privacy','terms-conditions','disclaimer','sitema
  assert '<meta name="description"' in s
  assert 'noindex' not in s
  assert re.search(f'<a href="/{slug}/" aria-current="page"',s)
-xml=ET.parse(out/'sitemap.xml');urls=[n.text for n in xml.findall('.//{*}loc')];assert len(urls)==len(set(urls))==255
+xml=ET.parse(out/'sitemap.xml');urls=[n.text for n in xml.findall('.//{*}loc')];assert len(urls)==len(set(urls))
+assert not list(out.glob('*Performance-on-Search-*'))
+for url in urls:
+ path=urlsplit(url).path
+ target=out/path.lstrip('/')
+ if target.is_dir():target=target/'index.html'
+ assert target in pages and pages[target].h1==1,url
+ assert f'<link rel="canonical" href="{url}">' in target.read_text(),url
+
 with tempfile.TemporaryDirectory() as temp:
  b=Path(temp);shutil.copytree(root/'sync',b/'sync');shutil.copy(root/'index.htm',b/'index.htm')
  subprocess.run(['node',str(root/'scripts/build-calendar.mjs'),temp],check=True)
@@ -62,4 +70,4 @@ with tempfile.TemporaryDirectory() as temp:
   for tag in re.findall(r'<title>[\s\S]*?</title>|<meta\b[^>]*(?:description|og:|twitter:)[^>]*>|<link\b[^>]*canonical[^>]*>',before,re.I):
    assert tag in after,(p,tag)
   n+=1
-print(f'PASS: {len(pages)} pages each have one footer and tracker; {checked} local links/anchors; 6 information pages with unique metadata; 255 sitemap URLs; {n} prayer/date bodies preserved (all verified as ordered text, with original H1 and SEO tags).')
+print(f'PASS: {len(pages)} pages each have one footer and tracker; {checked} local links/anchors; 6 information pages with unique metadata; {len(urls)} sitemap URLs; {n} prayer/date bodies preserved (all verified as ordered text, with original H1 and SEO tags).')

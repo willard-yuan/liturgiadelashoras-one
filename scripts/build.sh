@@ -22,6 +22,7 @@ find "$OUT" -mindepth 1 -delete
     --exclude='./.workbuddy' \
     --exclude='./dist' \
     --exclude='./.wrangler' \
+    --exclude='./*Performance-on-Search-*' \
     --exclude='./.tranco' \
     --exclude='./scripts' \
     --exclude='./.gitignore' \

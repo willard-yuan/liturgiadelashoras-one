@@ -76,6 +76,19 @@ function formatPrayer(source) {
   flushLine(); flushParagraph();
   return { html: blocks.join('\n'), toc };
 }
+const dates = [...readFileSync(join(output,'index.htm'),'utf8').matchAll(/href="(\/sync\/[^"]+)" data-date="([\d-]+)"/g)]
+  .map(([,url,key])=>({url,key})).sort((a,b)=>a.key.localeCompare(b.key));
+function nearby(path) {
+ const file=basename(path);
+ const i=dates.findIndex(d=>join(output,d.url,file)===path);
+ if(i<0) return '';
+ const links=[dates[i-1],dates[i+1]].map((d,n)=>{
+   if(!d || !sources.has(join(output,d.url,file))) return '';
+   const date=new Date(d.key+'T12:00:00Z').toLocaleDateString('es',{day:'numeric',month:'long',timeZone:'UTC'});
+   return `<a class="sample-back" href="${d.url}${file==='index.htm'?'':file}">${n?'':'← '}${date}${n?' →':''}</a>`;
+ });
+ return `<nav class="nearby" aria-label="Otras fechas">${links[0]}<a class="sample-back" href="/semana-liturgica/">Semana litúrgica</a>${links[1]}</nav>`;
+}
 let days=0,readers=0;
 for (const [path,source] of sources) {
  const folder=dirname(path), hours=hoursFor(folder), isReader=basename(path)!=='index.htm';
@@ -109,6 +122,6 @@ for (const [path,source] of sources) {
  </main>`;
  readers++;
  }
- writeFileSync(path,shell(source,body,isReader));
+ writeFileSync(path,shell(source,body.replace('</main>',nearby(path)+'</main>'),isReader));
 }
 console.log(`Built ${days} date pages and ${readers} prayer pages.`);
