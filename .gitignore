@@ -5,3 +5,6 @@ dist/
 .DS_Store
 .workbuddy/
 .wrangler/
+
+# Local Search Console exports
+/*Performance-on-Search-*
