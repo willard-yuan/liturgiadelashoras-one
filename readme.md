@@ -46,11 +46,16 @@ statements consistent with the services actually enabled on the site.
 `/sitemap.xml`, and adds the shared footer through `scripts/build-site-info.mjs`.
 Footer styling is scoped in `css/site-info.css`; existing prayer text and
 calendar styling are retained. The `/privacy/#contacto` link remains supported.
+`scripts/add-analytics.mjs` then injects Umami and Microsoft Clarity into every
+published HTML page in `dist`, including generated pages and `404.html`; keep
+the privacy disclosure in `privacy/` in sync when these trackers change.
 
 After building, run `python3 scripts/check-site-info.py` (Node.js must be on
-PATH) to check information-page metadata, footer links, sitemap URLs, and
-preservation of the prayer bodies. Update the privacy disclosure and applicable
-consent setup before enabling advertising; the current site has no ad scripts.
+PATH) to check information-page metadata, footer links, sitemap URLs, one Umami
+tracker and one Clarity tag per page, and preservation of the prayer bodies.
+Update the privacy disclosure and applicable consent setup before enabling
+advertising; the current site has no ad scripts. Clarity enforces a valid
+consent signal for EEA/UK/CH visits; no consent manager is wired up yet.
 
 ### Date and prayer reading interface
 

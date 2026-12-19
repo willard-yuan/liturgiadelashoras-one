@@ -22,9 +22,11 @@ class Page(HTMLParser):
 pages={}
 for p in out.rglob('*'):
  if p.suffix not in ['.html','.htm']:continue
- parser=Page();parser.feed(p.read_text());pages[p]=parser
+ raw=p.read_text()
+ parser=Page();parser.feed(raw);pages[p]=parser
  assert parser.footers==1,(p,parser.footers)
  assert parser.tracker==1,(p,parser.tracker)
+ assert raw.count('www.clarity.ms/tag/')==1,(p,raw.count('www.clarity.ms/tag/'))
 checked=0
 for p,parser in pages.items():
  for href in parser.links:
@@ -70,4 +72,4 @@ with tempfile.TemporaryDirectory() as temp:
   for tag in re.findall(r'<title>[\s\S]*?</title>|<meta\b[^>]*(?:description|og:|twitter:)[^>]*>|<link\b[^>]*canonical[^>]*>',before,re.I):
    assert tag in after,(p,tag)
   n+=1
-print(f'PASS: {len(pages)} pages each have one footer and tracker; {checked} local links/anchors; 6 information pages with unique metadata; {len(urls)} sitemap URLs; {n} prayer/date bodies preserved (all verified as ordered text, with original H1 and SEO tags).')
+print(f'PASS: {len(pages)} pages each have one footer, Umami tracker and Clarity tag; {checked} local links/anchors; 6 information pages with unique metadata; {len(urls)} sitemap URLs; {n} prayer/date bodies preserved (all verified as ordered text, with original H1 and SEO tags).')
