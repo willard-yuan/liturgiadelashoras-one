@@ -19,6 +19,7 @@ find "$OUT" -mindepth 1 -delete
 # Copy the static site, leaving out repo/build metadata.
 ( cd "$ROOT" && tar -cf - \
     --exclude='./.git' \
+    --exclude='./.github' \
     --exclude='./.workbuddy' \
     --exclude='./dist' \
     --exclude='./.wrangler' \

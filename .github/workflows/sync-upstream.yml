@@ -1,0 +1,105 @@
+name: Sync Upstream Liturgical Content
+
+on:
+  schedule:
+    # Twice daily (02:15 & 14:15 UTC), avoiding top-of-hour runner congestion
+    - cron: "15 2,14 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Check upstream changes without committing or pushing"
+        required: false
+        type: boolean
+        default: false
+      months:
+        description: "Optional comma-separated months to sync (e.g. 2027/ene,2027/feb); defaults to current + next month"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sync upstream liturgical texts
+        id: sync
+        env:
+          DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
+          MONTHS_INPUT: ${{ inputs.months }}
+        run: |
+          set --
+          if [ "$DRY_RUN" = "true" ]; then
+            set -- "$@" --dry-run
+          fi
+          if [ -n "$MONTHS_INPUT" ]; then
+            set -- "$@" "--months=$MONTHS_INPUT"
+          fi
+          node scripts/sync-upstream.mjs "$@"
+
+      - name: Detect changes in sync/
+        id: diff
+        run: |
+          if [ -n "$(git status --porcelain -- sync/)" ]; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and verify site integrity
+        if: steps.diff.outputs.has_changes == 'true'
+        run: |
+          sh scripts/build.sh
+          python3 scripts/check-site-info.py
+
+      - name: Commit and push synced content to main
+        if: steps.diff.outputs.has_changes == 'true' && inputs.dry_run != true
+        env:
+          UPSTREAM_SHA: ${{ steps.sync.outputs.upstream_sha }}
+          SYNCED_MONTHS: ${{ steps.sync.outputs.synced_months }}
+          ADDED_FILES: ${{ steps.sync.outputs.added_files }}
+          UPDATED_FILES: ${{ steps.sync.outputs.updated_files }}
+          REPAIRED_LINKS: ${{ steps.sync.outputs.repaired_links }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sync/
+          if git diff --cached --quiet; then
+            echo "No staged changes to commit."
+            exit 0
+          fi
+          MSG="chore(sync): sync upstream liturgical texts"
+          if [ -n "$SYNCED_MONTHS" ]; then
+            MSG="$MSG ($SYNCED_MONTHS)"
+          fi
+          MSG="$MSG [upstream@$UPSTREAM_SHA]"
+          git commit -m "$MSG" -m "Added: $ADDED_FILES, Updated: $UPDATED_FILES, Repaired variant links: $REPAIRED_LINKS"
+          git pull --rebase origin main
+          git push origin main
+
+      - name: Check next-month readiness
+        if: inputs.dry_run != true
+        run: node scripts/sync-upstream.mjs --check-only --warn-days=3

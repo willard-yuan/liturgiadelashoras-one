@@ -68,3 +68,17 @@ The chapter index is generated from each prayer's actual sections, and text
 size preferences persist across prayer pages. Content and navigation work
 without JavaScript. The integrity check compares every original prayer/date
 body as ordered text and checks H1 and SEO tags against the metadata build.
+
+### Automated upstream liturgical sync
+
+`.github/workflows/sync-upstream.yml` runs twice daily (`02:15` and `14:15` UTC)
+and supports manual `workflow_dispatch` runs (with optional `dry_run` and
+`months` inputs). `scripts/sync-upstream.mjs` sparse-clones only the current
+and upcoming month (`sync/<YYYY>/<mes>/`) from
+`liturgiadelashoras/liturgiadelashoras.github.io`, adds missing liturgical
+files without overwriting local fixes or pulling old 2019–2025 archives,
+auto-repairs broken relative hour links inside variant subfolders, runs
+`sh scripts/build.sh` and `python3 scripts/check-site-info.py` as a gate, and
+pushes verified updates directly to `main` (triggering Cloudflare Git
+auto-deployment). Within 3 days of month end, it also runs `--check-only` to
+alert via workflow failure if the upcoming month is still missing.
