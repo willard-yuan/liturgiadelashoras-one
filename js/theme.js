@@ -73,6 +73,7 @@
       existing.forEach(bindButton);
     } else {
       const header = document.querySelector('.sample-site-header, .info-header');
+      const daily = document.querySelector('.daily');
       if (header) {
         const trailingLink = header.querySelector(':scope > a:last-child');
         const actions = document.createElement('div');
@@ -84,6 +85,8 @@
           actions.append(createButton());
           header.append(actions);
         }
+      } else if (daily) {
+        daily.append(createButton());
       } else {
         const bar = document.createElement('div');
         bar.className = 'theme-top-bar';

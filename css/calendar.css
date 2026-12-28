@@ -127,6 +127,7 @@ h1 {
 }
 
 .daily {
+  position: relative;
   margin: 1.25rem auto;
   background: var(--site-surface);
   border: 1px solid var(--site-border);
@@ -134,11 +135,26 @@ h1 {
   padding: 1rem;
   font-size: .9rem;
 }
-.daily time { display: block; font-weight: 700; font-size: 1.05rem; margin-bottom: .35rem; }
+.daily time { display: block; font-weight: 700; font-size: 1.05rem; margin-bottom: .35rem; padding-inline: 2.75rem; }
 .daily time::first-letter { text-transform: uppercase; }
 .daily nav, .daily-result div { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 1rem; }
 .daily nav { border-top: 1px solid var(--site-border); margin-top: .65rem; padding-top: .5rem; font-size: .82rem; }
 .daily a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: .2em; }
 .daily a.daily-action { display: flex; justify-content: center; margin: 1rem auto .25rem; max-width: 19rem; background: var(--site-accent); color: var(--site-on-accent); border-radius: .5rem; text-decoration: none; font-weight: bold; }
 .daily a.daily-action:hover { background: var(--site-accent-hover); }
+.daily .theme-toggle {
+  position: absolute;
+  top: .4rem;
+  right: .4rem;
+  padding: 0;
+  color: var(--site-muted);
+  background: transparent;
+  border-color: transparent;
+  border-radius: 999px;
+}
+.daily .theme-toggle:hover {
+  background: var(--site-date-hover);
+  color: var(--site-accent);
+}
+.daily .theme-toggle .theme-toggle-label { display: none; }
 .home-guide p + h2 { margin-top: 1.5rem; }
