@@ -68,6 +68,8 @@ function closeLegacyFormatting(body) {
   return stack.reverse().map(name => `</${name}>`).join('');
 }
 
+const themeBoot = '<meta name="color-scheme" content="light dark"><script>(function(){try{var t=localStorage.getItem("lh-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}})();</script>';
+
 let count = 0;
 function visit(directory) {
   for (const entry of readdirSync(directory, {withFileTypes: true})) {
@@ -78,7 +80,9 @@ function visit(directory) {
     const route = '/' + relative(output, path).replace(/index\.html?$/, '');
     if (!/<body\b/i.test(html)) continue;
     html = html.replace(/<footer\b[^>]*class="(?:site-footer|site-info-footer)"[^>]*>[\s\S]*?<\/footer>/gi, '');
+    if (!html.includes('name="color-scheme"')) html = html.replace(/<head\b[^>]*>/i, `$&\n${themeBoot}`);
     if (!html.includes('/css/site-info.css')) html = html.replace(/<\/head>/i, '<link rel="stylesheet" href="/css/site-info.css">\n</head>');
+    if (!html.includes('/js/theme.js')) html = html.replace(/<\/head>/i, '<script src="/js/theme.js" defer></script>\n</head>');
     const start = /<body\b[^>]*>/i.exec(html);
     const head = html.slice(0, start.index + start[0].length);
     const body = html.slice(head.length).replace(/<\/(?:body|html)\s*>/gi, '').trimEnd();

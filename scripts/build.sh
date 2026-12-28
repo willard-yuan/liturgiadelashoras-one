@@ -53,7 +53,7 @@ cat > "$OUT/404.html" <<'HTML'
   <link rel="icon" href="/images/favicon.ico?v=2" type="image/x-icon">
   <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-180x180.png?v=2">
 </head>
-<body style="font-family:Verdana,Arial,sans-serif;background:var(--site-bg,#f7f5e8);text-align:center;padding:3rem">
+<body style="font-family:Verdana,Arial,sans-serif;background:var(--site-bg,#f7f5e8);color:var(--site-text,#30362e);text-align:center;padding:3rem">
   <h1>P&aacute;gina no encontrada</h1>
   <p>La p&aacute;gina solicitada no existe.</p>
   <p><a href="/">Volver al calendario</a></p>

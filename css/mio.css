@@ -39,7 +39,7 @@ table, th, td {
 
 .titulo {
   border: 1px solid var(--site-border);
-  color: var(--site-surface);
+  color: var(--site-on-accent);
   font-size: 1.2em;
   background-color: var(--site-accent);
   background-image: none;

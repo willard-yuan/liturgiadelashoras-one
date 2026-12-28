@@ -1,5 +1,6 @@
 /* Shared palette for the calendar, prayer pages, information pages and footer. */
 :root {
+  color-scheme: light;
   --site-bg: #f7f5e8;
   --site-surface: #fffef6;
   --site-footer-bg: #eeedde;
@@ -7,12 +8,96 @@
   --site-muted: #62695c;
   --site-accent: #285443;
   --site-accent-hover: #1b3e30;
+  --site-on-accent: #fffef6;
   --site-border: #d8daca;
   --site-date-bg: #eeedde;
   --site-date-hover: #e2e7d9;
   --site-sunday: #8b3d36;
+  --site-rubric: #c02020;
+  --site-note: #9e5806;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --site-bg: #151815;
+    --site-surface: #1d211d;
+    --site-footer-bg: #1a1e1a;
+    --site-text: #e6e4d8;
+    --site-muted: #a3a99c;
+    --site-accent: #7ec4a5;
+    --site-accent-hover: #9bd6bc;
+    --site-on-accent: #101c17;
+    --site-border: #313830;
+    --site-date-bg: #222722;
+    --site-date-hover: #2c342c;
+    --site-sunday: #e58a82;
+    --site-rubric: #ef7b73;
+    --site-note: #dfa76b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --site-bg: #151815;
+  --site-surface: #1d211d;
+  --site-footer-bg: #1a1e1a;
+  --site-text: #e6e4d8;
+  --site-muted: #a3a99c;
+  --site-accent: #7ec4a5;
+  --site-accent-hover: #9bd6bc;
+  --site-on-accent: #101c17;
+  --site-border: #313830;
+  --site-date-bg: #222722;
+  --site-date-hover: #2c342c;
+  --site-sunday: #e58a82;
+  --site-rubric: #ef7b73;
+  --site-note: #dfa76b;
 }
 body { background-color: var(--site-bg); color: var(--site-text); }
 a:link, a:visited { color: var(--site-accent); }
 a:hover { color: var(--site-accent-hover); }
 a:focus-visible { outline: 2px solid var(--site-accent); outline-offset: 3px; }
+
+/* Theme toggle button and placement helpers */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: .5rem .75rem;
+  font: inherit;
+  font-size: .875rem;
+  line-height: 1;
+  color: var(--site-accent);
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.theme-toggle:hover { background: var(--site-date-hover); color: var(--site-accent-hover); }
+.theme-toggle:focus-visible { outline: 2px solid var(--site-accent); outline-offset: 3px; }
+.theme-toggle svg { width: 1.125rem; height: 1.125rem; flex: none; }
+.theme-header-actions { display: inline-flex; align-items: center; gap: .75rem; }
+.theme-top-bar { display: flex; justify-content: flex-end; margin-bottom: .75rem; }
+
+@media print {
+  :root, :root[data-theme="dark"] {
+    color-scheme: light;
+    --site-bg: #fff;
+    --site-surface: #fff;
+    --site-footer-bg: #f5f5f5;
+    --site-text: #000;
+    --site-muted: #444;
+    --site-accent: #1b3e30;
+    --site-accent-hover: #1b3e30;
+    --site-on-accent: #fff;
+    --site-border: #ccc;
+    --site-date-bg: #f5f5f5;
+    --site-date-hover: #eee;
+    --site-sunday: #8b3d36;
+    --site-rubric: #c02020;
+    --site-note: #9e5806;
+  }
+  .theme-toggle, .theme-top-bar { display: none !important; }
+}

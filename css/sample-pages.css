@@ -39,6 +39,7 @@
 .sample-toolbar button:hover:not(:disabled) { background: var(--site-date-hover); }
 .sample-toolbar button:disabled { color: var(--site-muted); opacity: .55; cursor: default; }
 .sample-toolbar button:focus-visible { outline: 2px solid var(--site-accent); outline-offset: 3px; }
+.sample-toolbar-tools { display: flex; align-items: center; gap: .5rem; }
 .sample-size { display: flex; align-items: center; gap: .4rem; }
 .sample-size > span { font-size: .75rem; color: var(--site-muted); margin-right: .25rem; }
 .sample-size output { margin-left: .2rem; font-variant-numeric: tabular-nums; }
@@ -47,8 +48,8 @@
 #prayer-index a { display: block; padding: .65rem .5rem; min-height: 44px; font-size: .875rem; text-underline-offset: .2em; }
 .sample-prayer { font-size: var(--sample-reading-size, 1.25rem); line-height: 1.75; overflow-wrap: break-word; overflow-anchor: none; }
 .sample-prayer p { margin: 0 0 1.15em; }
-.sample-page .rubric { color: #c02020; }
-.sample-page .liturgical-note { color: #9e5806; }
+.sample-page .rubric { color: var(--site-rubric); }
+.sample-page .liturgical-note { color: var(--site-note); }
 .sample-prayer h2 { font-size: 1.2em; font-weight: 600; line-height: 1.4; margin: 2.25em 0 1em; letter-spacing: -.01em; scroll-margin-top: var(--sample-toolbar-offset, 1rem); }
 .sample-prayer h2:first-child { margin-top: 0; }
 .sample-prayer h2 { color: var(--site-accent); }
@@ -65,16 +66,19 @@
  .sample-site-header { padding: .75rem 1.25rem; gap: .5rem; }
  .sample-site-header .sample-brand { font-size: .875rem; gap: .45rem; }
  .sample-brand img { width: 30px; height: 30px; }
- .sample-site-header > a:last-child { font-size: .75rem; }
+ .sample-site-header > a:last-child, .sample-site-header .theme-header-actions a { font-size: .75rem; }
+ .sample-site-header .theme-toggle { font-size: .75rem; padding: .45rem .6rem; }
  .sample-main { padding: 1.25rem 1.25rem .5rem; }
  .sample-heading h1 { font-size: 1.75rem; }
  .sample-day-context { padding: 1rem; }
  .sample-hours a { padding: .9rem 1rem; }
  .sample-enhanced .sample-toolbar { position: sticky; top: 0; z-index: 2; }
  .sample-toolbar button { font-size: .75rem; padding-inline: .6rem; }
+ .sample-toolbar-tools { gap: .35rem; }
  .sample-size > span { font-size: .6875rem; }
  .sample-size output { display: block; margin: 0; }
  .sample-size { gap: .25rem; }
+ .sample-toolbar .theme-toggle-label { display: none; }
  #prayer-index { max-height: 45vh; overflow-y: auto; }
  #prayer-index ol { grid-template-columns: 1fr; }
 }

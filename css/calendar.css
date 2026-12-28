@@ -59,7 +59,7 @@ h1 {
 
 .calendar td a[aria-current="date"] {
   background: var(--site-accent);
-  color: var(--site-surface);
+  color: var(--site-on-accent);
   font-weight: 700;
 }
 
@@ -78,7 +78,7 @@ h1 {
   padding: clamp(1rem, 4vw, 1.75rem);
   border: 1px solid var(--site-border);
   border-radius: 0.75rem;
-  background: #fffef6;
+  background: var(--site-surface);
 }
 
 .home-guide h2,
@@ -139,6 +139,6 @@ h1 {
 .daily nav, .daily-result div { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 1rem; }
 .daily nav { border-top: 1px solid var(--site-border); margin-top: .65rem; padding-top: .5rem; font-size: .82rem; }
 .daily a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: .2em; }
-.daily a.daily-action { display: flex; justify-content: center; margin: 1rem auto .25rem; max-width: 19rem; background: var(--site-accent); color: var(--site-surface); border-radius: .5rem; text-decoration: none; font-weight: bold; }
+.daily a.daily-action { display: flex; justify-content: center; margin: 1rem auto .25rem; max-width: 19rem; background: var(--site-accent); color: var(--site-on-accent); border-radius: .5rem; text-decoration: none; font-weight: bold; }
 .daily a.daily-action:hover { background: var(--site-accent-hover); }
 .home-guide p + h2 { margin-top: 1.5rem; }
