@@ -32,21 +32,100 @@ export function dailyPanel(days, hour='', current='') {
  </section><script type="application/json" id="published-days">${JSON.stringify(days).replaceAll('<','\\u003c')}</script>`;
 }
 
+const shortDate = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+function buildPsalterWeeksTable(days) {
+ const sorted = Object.entries(days).sort(([a], [b]) => a.localeCompare(b));
+ const weeks = new Map();
+ for (const [iso, d] of sorted) {
+  const dt = new Date(iso + 'T12:00:00Z');
+  const sunday = new Date(dt);
+  sunday.setUTCDate(dt.getUTCDate() - dt.getUTCDay());
+  const weekKey = sunday.toISOString().slice(0, 10);
+  if (!weeks.has(weekKey)) weeks.set(weekKey, []);
+  weeks.get(weekKey).push({ iso, dt, ...d });
+ }
+ const rows = [...weeks.entries()]
+  .sort(([a], [b]) => b.localeCompare(a))
+  .map(([, items]) => {
+   const first = items[0], last = items.at(-1);
+   const range = first.iso === last.iso
+    ? `${shortDate.format(first.dt)} ${first.iso.slice(0, 4)}`
+    : `${shortDate.format(first.dt)} – ${shortDate.format(last.dt)} ${last.iso.slice(0, 4)}`;
+   const pickMost = re => {
+    const counts = new Map();
+    for (const item of items) {
+     const m = item.context?.match(re)?.[0];
+     if (m) counts.set(m, (counts.get(m) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+   };
+   const season = pickMost(/Tiempo (?:de |del )?(?:adviento|navidad|ordinario|pascua|cuaresma|pascual)/i) || 'Tiempo litúrgico';
+   const weekNum = pickMost(/Semana [IVX]+/i);
+   const psalter = pickMost(/Salterio [IV]+/i) || 'Propio / Solemnidades';
+   const period = weekNum ? `${season} · ${weekNum}` : season;
+   return `<tr><td><a href="${first.path}">${range}</a></td><td>${period}</td><td><strong>${psalter}</strong></td></tr>`;
+  });
+ if (!rows.length) return '';
+ return `<section class="home-guide psalter-schedule" aria-labelledby="tabla-salterio">
+  <h2 id="tabla-salterio">Tabla de semanas del Salterio y tiempo litúrgico</h2>
+  <p>La semana del Salterio comienza cada domingo (desde las I Vísperas del sábado por la tarde) y sigue un ciclo de cuatro semanas (I, II, III y IV).</p>
+  <div class="table-scroll"><table class="psalter-table"><thead><tr><th scope="col">Semana</th><th scope="col">Tiempo litúrgico</th><th scope="col">Salterio</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
+ </section>`;
+}
+
 export function publishGuides(output,days,paths) {
  const home=readFileSync(join(output,'index.htm'),'utf8');
  for(const [slug,title,hour,label,intro,question,answer] of guides){
   const url='/'+slug+'/';
   paths.push(url);
-  const list=Object.entries(days).filter(([,d])=>!hour || d.hours.includes(hour)).sort(([a],[b])=>a.localeCompare(b));
+  const list=Object.entries(days)
+   .filter(([,d])=>!hour || d.hours.includes(hour))
+   .sort(([a],[b])=>b.slice(0,7).localeCompare(a.slice(0,7)) || a.localeCompare(b));
   const entries=list.map(([key,d])=>`<li><a href="${d.path}${hour?hour+'.htm':''}"><time datetime="${key}">${d.date}</time></a>${d.context?' · '+d.context:''}</li>`).join('');
-  const name=title.length>48?title:title+' – '+label;
+  const isSemana = slug === 'semana-liturgica';
+  const name = isSemana ? '¿En qué semana de la Liturgia de las Horas estamos hoy? – Salterio I–IV' : (title.length>48?title:title+' – '+label);
+  const desc = isSemana
+   ? 'Consulta al instante en qué semana de la Liturgia de las Horas y del Salterio (I, II, III o IV) estamos hoy, con tabla semanal del tiempo litúrgico.'
+   : title+' · '+label+'. '+intro.split('. ')[0]+'.';
+  const fullUrl='https://liturgiadelashoras.one'+url;
+  const faqItems = isSemana ? [
+   { q: '¿En qué semana del Salterio estamos hoy?', a: 'Puedes ver la semana exacta en el recuadro de hoy al principio de esta página o consultarla en la tabla semanal del Salterio (I, II, III y IV).' },
+   { q: '¿Cuándo cambia la semana del Salterio?', a: 'La semana litúrgica y del Salterio cambia cada domingo, comenzando el sábado por la tarde con las Primeras Vísperas.' },
+   { q: question, a: answer },
+  ] : [];
+  const graph = [
+   {'@type':'WebPage','@id':fullUrl+'#webpage',url:fullUrl,name,description:desc,inLanguage:'es',isPartOf:{'@id':'https://liturgiadelashoras.one/#website'}},
+   {'@type':'BreadcrumbList','@id':fullUrl+'#breadcrumb',itemListElement:[
+    {'@type':'ListItem',position:1,name:'Inicio',item:'https://liturgiadelashoras.one/'},
+    {'@type':'ListItem',position:2,name:title,item:fullUrl}
+   ]}
+  ];
+  if (faqItems.length) {
+   graph.push({
+    '@type': 'FAQPage',
+    '@id': fullUrl + '#faq',
+    mainEntity: faqItems.map(({ q, a }) => ({
+     '@type': 'Question',
+     name: q,
+     acceptedAnswer: { '@type': 'Answer', text: a }
+    }))
+   });
+  }
+  const guideJsonLd=JSON.stringify({'@context':'https://schema.org','@graph':graph}).replaceAll('<','\\u003c');
+  const extraSection = isSemana ? buildPsalterWeeksTable(days) : '';
+  const extraFaqHtml = isSemana
+   ? `<h2>¿Cuándo cambia la semana del Salterio?</h2><p>La semana litúrgica y del Salterio cambia cada domingo, comenzando el sábado por la tarde con las Primeras Vísperas.</p>`
+   : '';
   const html=home.slice(0,home.indexOf('<body>'))
-   .replaceAll('https://liturgiadelashoras.one/"','https://liturgiadelashoras.one'+url+'"')
+   .replaceAll('https://liturgiadelashoras.one/"',fullUrl+'"')
    .replaceAll(/Liturgia de las Horas de hoy – Laudes, Vísperas y Completas/g,name)
-   .replaceAll(/Reza la Liturgia de las Horas de hoy[^"]+/g,title+' · '+label+'. '+intro.split('. ')[0]+'.')
+   .replaceAll(/Reza la Liturgia de las Horas de hoy[^"]+/g,desc)
+   .replace(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/i,`<script type="application/ld+json">${guideJsonLd}</script>`)
    +`<body><main><p><a href="/">← Liturgia de las Horas</a></p><h1>${title}</h1>
    ${dailyPanel(days,hour,slug)}
-   <section class="home-guide"><h2>${label}</h2><p>${intro}</p><h2>${question}</h2><p>${answer}</p></section>
+   ${extraSection}
+   <section class="home-guide"><h2>${label}</h2><p>${intro}</p><h2>${question}</h2><p>${answer}</p>${extraFaqHtml}</section>
    <section class="home-sources"><h2 id="calendario">Fechas disponibles</h2><ul>${entries}</ul></section></main></body></html>`;
   mkdirSync(join(output,slug),{recursive:true});
   writeFileSync(join(output,slug,'index.htm'),html);

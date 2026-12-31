@@ -12,7 +12,7 @@ const originalBody = source => source.split(/<\/h1>/i)[1].split(/<\/body\s*>|<\/
 function hoursFor(folder) {
  const day=sources.get(join(folder,'index.htm'));
  const table=day?.match(/<table\b[^>]*>[\s\S]*?<\/table>/i)?.[0];
- return table ? [...table.matchAll(/<a\s+href="([^"]+)">([\s\S]*?)<\/a>/gi)].map(m=>({href:m[1],title:m[2],description:descriptions[names.indexOf(m[1].replace('.htm',''))]??'Oración del día'})) : names.filter(n=>sources.has(join(folder,n+'.htm'))).map(n=>({href:n+'.htm',title:heading(sources.get(join(folder,n+'.htm'))).split(' del ')[0],description:descriptions[names.indexOf(n)]}));
+ return table ? [...table.matchAll(/<a\s+href="([^"]+)">([\s\S]*?)<\/a>/gi)].map(m=>({href:m[1],title:m[2],description:descriptions[names.indexOf(basename(m[1]).replace('.htm',''))]??'Oración del día'})) : names.filter(n=>sources.has(join(folder,n+'.htm'))).map(n=>({href:n+'.htm',title:heading(sources.get(join(folder,n+'.htm'))).split(' del ')[0],description:descriptions[names.indexOf(n)]}));
 }
 const esc = text => text.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const plain = html => html.replace(/<[^>]*>/g,'').replace(/&(?:aacute|eacute|iacute|oacute|uacute);/gi,m=>m[1]).replace(/&nbsp;?/g,' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
@@ -62,7 +62,7 @@ function formatPrayer(source) {
       } else if (name === 'a') {
         if (closing) links.pop();
         else links.push(/href\s*=\s*["']([^"']+)["']/i.exec(token)?.[1]);
-      } else if (['td', 'tr', 'table', 'center', 'p'].includes(name) && closing) { flushLine(); flushParagraph(); }
+      } else if (['td', 'tr', 'table', 'center', 'p', 'li', 'ul'].includes(name) && closing) { flushLine(); flushParagraph(); }
     } else {
       if (!token.trim()) { if (line) line += ' '; continue; }
       let fragment = token.replace(/\s+/g, ' ');
@@ -98,16 +98,23 @@ for (const [path,source] of sources) {
  let body;
  if (!isReader) {
   const table=/<table\b[^>]*>[\s\S]*?<\/table>/i.exec(original);
-  if(!table) throw new Error(`Missing hours table: ${path}`);
-  const context=formatPrayer(original.slice(0,table.index)).html;
-  const suffix=formatPrayer(original.slice(table.index+table[0].length)).html;
-  body=`<main id="main" class="sample-main">
-  <nav class="sample-breadcrumb" aria-label="Ruta de navegación"><a href="/">Calendario</a><span aria-hidden="true">/</span><span>${title.split(' del ')[1]??title}</span></nav>
-  <header class="sample-heading"><p class="sample-kicker">ORACIÓN COTIDIANA</p><h1>${displayTitle}</h1></header>
-  <section class="sample-day-context" data-original aria-label="Celebración del día">${context}</section>
-  <section class="sample-hours-section" aria-labelledby="hours-title"><h2 id="hours-title">Horas de oración</h2><p class="sample-muted">Elige una hora para comenzar.</p>
-  <nav aria-label="Horas de oración"><ul class="sample-hours">${hours.map(h=>`<li><a href="${esc(h.href)}"><span><strong data-original>${h.title}</strong><small>${h.description}</small></span><span class="sample-arrow" aria-hidden="true">→</span></a></li>`).join('')}</ul></nav></section>
-  <div data-original>${suffix}</div></main>`;
+  if(!table) {
+   const context=formatPrayer(original).html;
+   body=`<main id="main" class="sample-main">
+   <nav class="sample-breadcrumb" aria-label="Ruta de navegación"><a href="/">Calendario</a><span aria-hidden="true">/</span><span>${title.split(' del ')[1]??title}</span></nav>
+   <header class="sample-heading"><p class="sample-kicker">ORACIÓN COTIDIANA</p><h1>${displayTitle}</h1></header>
+   <section class="sample-day-context" data-original aria-label="Celebración del día">${context}</section></main>`;
+  } else {
+   const context=formatPrayer(original.slice(0,table.index)).html;
+   const suffix=formatPrayer(original.slice(table.index+table[0].length)).html;
+   body=`<main id="main" class="sample-main">
+   <nav class="sample-breadcrumb" aria-label="Ruta de navegación"><a href="/">Calendario</a><span aria-hidden="true">/</span><span>${title.split(' del ')[1]??title}</span></nav>
+   <header class="sample-heading"><p class="sample-kicker">ORACIÓN COTIDIANA</p><h1>${displayTitle}</h1></header>
+   <section class="sample-day-context" data-original aria-label="Celebración del día">${context}</section>
+   <section class="sample-hours-section" aria-labelledby="hours-title"><h2 id="hours-title">Horas de oración</h2><p class="sample-muted">Elige una hora para comenzar.</p>
+   <nav aria-label="Horas de oración"><ul class="sample-hours">${hours.map(h=>`<li><a href="${esc(h.href)}"><span><strong data-original>${h.title}</strong><small>${h.description}</small></span><span class="sample-arrow" aria-hidden="true">→</span></a></li>`).join('')}</ul></nav></section>
+   <div data-original>${suffix}</div></main>`;
+  }
   days++;
  } else {
  const {html,toc}=formatPrayer(original);

@@ -80,6 +80,7 @@ function parseArgs(argv) {
     months: null,
     dryRun: false,
     checkOnly: false,
+    repairDir: "",
     overwriteExisting: false,
     warnDays: Number(process.env.WARN_DAYS_BEFORE_MONTH_END ?? 3),
     githubOutput: process.env.GITHUB_OUTPUT || "",
@@ -90,6 +91,7 @@ function parseArgs(argv) {
     if (arg === "--dry-run") opts.dryRun = true;
     else if (arg === "--check-only") opts.checkOnly = true;
     else if (arg === "--overwrite-existing") opts.overwriteExisting = true;
+    else if (arg.startsWith("--repair-dir=")) opts.repairDir = arg.slice(13);
     else if (arg.startsWith("--warn-days=")) opts.warnDays = Number(arg.slice(12));
     else if (arg.startsWith("--months=")) {
       const list = arg
@@ -194,20 +196,27 @@ function checkNextMonthReadiness(warnDays, summaryFile) {
 }
 
 /**
- * Upstream variant folders (e.g. sync/2026/dic/13/1/) sometimes omit minor hours
- * while still linking to "tercia.htm" etc. in the same folder. Rewrite those
- * missing links to "../<hour>.htm" when the parent day folder provides them.
+ * Upstream variant folders (e.g. sync/2026/dic/13/1/ or sync/2027/ene/24/1/1/)
+ * sometimes omit minor hours while still linking to "tercia.htm" etc. in the
+ * same folder. Walk upward (up to 3 levels, stopping before the month folder)
+ * and rewrite missing links to "../<hour>.htm" or "../../<hour>.htm" when an
+ * ancestor day folder provides them.
  */
 function repairVariantLinks(filePath) {
   const variantDir = dirname(filePath);
-  const parentDayDir = dirname(variantDir);
   const raw = readFileSync(filePath, "latin1");
   let repaired = 0;
   const fixed = raw.replace(HOUR_FILE_RE, (full, prefix, file, suffix) => {
     const lower = file.toLowerCase();
-    if (!existsSync(join(variantDir, lower)) && existsSync(join(parentDayDir, lower))) {
-      repaired += 1;
-      return `${prefix}../${lower}${suffix}`;
+    if (existsSync(join(variantDir, lower))) return full;
+    let ancestor = variantDir;
+    for (let up = 1; up <= 3; up += 1) {
+      ancestor = dirname(ancestor);
+      if (ancestor === LOCAL_SYNC || !ancestor.startsWith(LOCAL_SYNC)) break;
+      if (existsSync(join(ancestor, lower))) {
+        repaired += 1;
+        return `${prefix}${"../".repeat(up)}${lower}${suffix}`;
+      }
     }
     return full;
   });
@@ -215,6 +224,28 @@ function repairVariantLinks(filePath) {
     writeFileSync(filePath, fixed, "latin1");
   }
   return repaired;
+}
+
+function repairLocalDirectory(targetDir) {
+  const absDir = resolve(ROOT, targetDir);
+  if (!existsSync(absDir)) {
+    throw new Error(`Directory not found for --repair-dir: ${absDir}`);
+  }
+  let filesScanned = 0;
+  let totalRepaired = 0;
+  function walk(dir) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name.startsWith(".") || IGNORED_FILES.has(entry.name)) continue;
+      const fullPath = join(dir, entry.name);
+      if (entry.isDirectory()) walk(fullPath);
+      else if (entry.isFile() && entry.name.endsWith(".htm")) {
+        filesScanned += 1;
+        totalRepaired += repairVariantLinks(fullPath);
+      }
+    }
+  }
+  walk(absDir);
+  console.log(`Scanned ${filesScanned} .htm files in ${targetDir}; repaired ${totalRepaired} broken variant hour links.`);
 }
 
 function syncDirectory(srcDir, destDir, monthKey, depth, stats, opts) {
@@ -373,6 +404,8 @@ const opts = parseArgs(process.argv.slice(2));
 if (opts.checkOnly) {
   const ready = checkNextMonthReadiness(opts.warnDays, opts.summaryFile);
   if (!ready) process.exit(2);
+} else if (opts.repairDir) {
+  repairLocalDirectory(opts.repairDir);
 } else {
   syncUpstream(opts);
 }

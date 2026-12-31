@@ -19,11 +19,23 @@ const dates = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)]
 const guides = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]).pathname)
   .filter(path=>path!=='/' && !path.startsWith('/sync/') && !links.some(([url])=>url===path))
   .map(path=>`<li><a href="${path}">${readFileSync(join(output,path,'index.htm'),'utf8').match(/<h1>(.*?)<\/h1>/)[1]}</a></li>`);
-const dateLinks = dates.map(path => {
+const monthNames = {
+  ene: 'Enero', feb: 'Febrero', mar: 'Marzo', abr: 'Abril',
+  may: 'Mayo', jun: 'Junio', jul: 'Julio', ago: 'Agosto',
+  sep: 'Septiembre', oct: 'Octubre', nov: 'Noviembre', dic: 'Diciembre',
+};
+const groupedDates = new Map();
+for (const path of dates) {
+  const match = /^\/sync\/(\d{4})\/(\w+)\/\d{2}\/$/.exec(path);
+  const groupKey = match ? `${monthNames[match[2]] ?? match[2]} de ${match[1]}` : 'Fechas';
   const day = readFileSync(join(output, path.slice(1), 'index.htm'), 'utf8');
   const title = /<title>([\s\S]*?)<\/title>/i.exec(day)?.[1] ?? path;
-  return `<li><a href="${path}">${title.replace(/^Liturgia de las Horas del /, '')}</a></li>`;
-});
+  if (!groupedDates.has(groupKey)) groupedDates.set(groupKey, []);
+  groupedDates.get(groupKey).push(`<li><a href="${path}">${title.replace(/^Liturgia de las Horas del /, '')}</a></li>`);
+}
+const dateSections = [...groupedDates.entries()]
+  .map(([label, items]) => `<h3>${label}</h3><ul class="sitemap-dates">${items.join('')}</ul>`)
+  .join('');
 const template = readFileSync(join(output, 'about/index.htm'), 'utf8');
 const sitemap = template
   .replaceAll('Sobre este sitio', 'Mapa del sitio')
@@ -32,7 +44,7 @@ const sitemap = template
   .replace(/<p class="info-updated">[\s\S]*?<\/main>/, `<p class="info-lead">Encuentra las páginas de información y las fechas de oración disponibles.</p>
     <h2>Información del sitio</h2><ul><li><a href="/">Calendario de oración e introducción</a></li>${links.filter(([path]) => path !== '/sitemap/').map(([path, title]) => `<li><a href="${path}">${title}</a></li>`).join('')}</ul>
     <h2>Oraciones y guías</h2><ul>${guides.join('')}</ul>
-    <h2>Fechas disponibles</h2><p>Cada fecha enlaza con sus horas de oración. Solo se incluyen fechas con contenido publicado.</p><ul class="sitemap-dates">${dateLinks.join('')}</ul>
+    <h2>Fechas disponibles</h2><p>Cada fecha enlaza con sus horas de oración. Solo se incluyen fechas con contenido publicado.</p>${dateSections}
     <h2>Mapa XML</h2><p><a href="/sitemap.xml">Consultar el sitemap XML</a> para buscadores.</p></main>`);
 mkdirSync(join(output, 'sitemap'), {recursive: true});
 for (const file of ['index.htm', 'index.html']) writeFileSync(join(output, 'sitemap', file), sitemap);
