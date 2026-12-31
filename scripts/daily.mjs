@@ -74,6 +74,78 @@ function buildPsalterWeeksTable(days) {
  </section>`;
 }
 
+const hourExtras = {
+ 'laudes-de-hoy': {
+  titleTag: 'Laudes de hoy – Liturgia de las Horas de la mañana',
+  desc: 'Reza los Laudes de hoy en español paso a paso: invitatorio, himno, salmodia, lectura breve, Benedictus, preces y oración de la mañana.',
+  orderTitle: 'Estructura de los Laudes',
+  orderIntro: 'Los Laudes santifican el comienzo del día. Este es el orden habitual del texto que encontrarás al abrir la oración de hoy:',
+  steps: [
+   '<strong>Invocación inicial o Invitatorio:</strong> si es tu primera hora del día, comienza con el Invitatorio y su salmo.',
+   '<strong>Himno:</strong> introduce el tono espiritual de la mañana y del tiempo litúrgico.',
+   '<strong>Salmodia:</strong> un salmo de la mañana, un cántico del Antiguo Testamento y un salmo de alabanza, cada uno con su antífona.',
+   '<strong>Lectura breve y responsorio:</strong> breve pasaje de la Escritura seguido de un momento de silencio y respuesta.',
+   '<strong>Cántico evangélico (Benedictus):</strong> el cántico de Zacarías (Lc 1, 68-79) con la antífona propia del día.',
+   '<strong>Preces, Padrenuestro y oración conclusiva:</strong> intercesión por la Iglesia y el mundo, cerrando con la bendición.'
+  ],
+  extraFaqs: [
+   { q: '¿A qué hora se rezan los Laudes?', a: 'Se rezan por la mañana, al comenzar la jornada. Puedes rezarlos a solas o en comunidad, y suelen durar entre 10 y 15 minutos.' },
+   { q: '¿Qué es el Benedictus en los Laudes?', a: 'Es el cántico evangélico de Zacarías (Lc 1, 68-79), punto culminante de la oración de la mañana, precedido y seguido de su antífona.' }
+  ]
+ },
+ 'visperas-de-hoy': {
+  titleTag: 'Vísperas de hoy – Liturgia de las Horas de la tarde',
+  desc: 'Reza las Vísperas de hoy en español: himno, salmos, cántico del Nuevo Testamento, lectura breve, Magníficat, preces y oración al atardecer.',
+  orderTitle: 'Estructura de las Vísperas',
+  orderIntro: 'Las Vísperas ofrecen al Señor el trabajo de la jornada y dan gracias al caer la tarde siguiendo este orden:',
+  steps: [
+   '<strong>Invocación inicial e himno:</strong> «Dios mío, ven en mi auxilio» seguido del himno propio de la tarde.',
+   '<strong>Salmodia:</strong> dos salmos y un cántico del Nuevo Testamento, cada uno enmarcado por su antífona.',
+   '<strong>Lectura breve y responsorio:</strong> proclamación breve de la Palabra con una pausa de silencio.',
+   '<strong>Cántico evangélico (Magníficat):</strong> el cántico de la Virgen María (Lc 1, 46-55) con su antífona propia.',
+   '<strong>Preces, Padrenuestro y oración final:</strong> súplicas por la Iglesia, los necesitados y los difuntos.'
+  ],
+  extraFaqs: [
+   { q: '¿A qué hora se rezan las Vísperas?', a: 'Se rezan al atardecer, al concluir la jornada laboral o antes de la cena, como acción de gracias por el día recibido.' },
+   { q: '¿Qué es el Magníficat en las Vísperas?', a: 'Es el cántico de María (Lc 1, 46-55), centro evangélico de las Vísperas, que proclama la misericordia de Dios.' }
+  ]
+ },
+ 'completas-de-hoy': {
+  titleTag: 'Completas de hoy – Oración de la noche (Liturgia de las Horas)',
+  desc: 'Reza las Completas de hoy antes de dormir en español: examen de conciencia, himno, salmo, Nunc dimittis, oración final y antífona mariana.',
+  orderTitle: 'Estructura de las Completas',
+  orderIntro: 'Completas es la oración breve y serena con la que la Iglesia concluye el día antes del descanso nocturno:',
+  steps: [
+   '<strong>Invocación inicial y examen de conciencia:</strong> breve repaso agradecido del día y acto penitencial.',
+   '<strong>Himno y salmodia:</strong> himno nocturno seguido de uno o dos salmos de confianza en Dios.',
+   '<strong>Lectura breve y responsorio:</strong> «En tus manos, Señor, encomiendo mi espíritu».',
+   '<strong>Cántico evangélico (Nunc dimittis):</strong> el cántico de Simeón (Lc 2, 29-32) con su antífona.',
+   '<strong>Oración conclusiva y antífona mariana:</strong> bendición final y canto u oración final a la Virgen María.'
+  ],
+  extraFaqs: [
+   { q: '¿Se pueden rezar Completas después de medianoche?', a: 'Sí. Completas es la última oración antes de acostarse, incluso pasada la medianoche, manteniendo el texto del día que termina.' },
+   { q: '¿Qué antífona mariana se reza al final de Completas?', a: 'Se recita una antífona final a la Virgen María según el tiempo litúrgico, como la Salve, Bajo tu amparo o Regina Caeli en Pascua.' }
+  ]
+ },
+ 'oficio-de-lectura-de-hoy': {
+  titleTag: 'Oficio de Lectura de hoy – Liturgia de las Horas',
+  desc: 'Reza el Oficio de Lectura de hoy en español: salmos, primera lectura bíblica, segunda lectura patrística o hagiográfica, responsorios y oración.',
+  orderTitle: 'Estructura del Oficio de Lectura',
+  orderIntro: 'El Oficio de Lectura ofrece una meditación más pausada de la Escritura y de la tradición de la Iglesia:',
+  steps: [
+   '<strong>Invocación inicial o Invitatorio:</strong> abre el oficio con el Invitatorio si es la primera oración del día.',
+   '<strong>Himno y salmodia:</strong> himno seguido de tres salmos (o partes de salmo) con sus antífonas y un versículo de transición.',
+   '<strong>Primera lectura y responsorio:</strong> lectura bíblica extensa seguida de su responsorio meditativo.',
+   '<strong>Segunda lectura y responsorio:</strong> texto de los Padres de la Iglesia, del Magisterio o de la vida del santo del día.',
+   '<strong>Te Deum (cuando corresponde) y oración conclusiva:</strong> himno de alabanza en domingos y fiestas, cerrando con la oración del día.'
+  ],
+  extraFaqs: [
+   { q: '¿A qué hora del día se puede rezar el Oficio de Lectura?', a: 'Puede rezarse a cualquier hora del día o incluso durante la vigilia nocturna, eligiendo el momento de mayor silencio.' },
+   { q: '¿Cuándo se reza el Te Deum en el Oficio de Lectura?', a: 'Se añade después de la segunda lectura los domingos fuera de Cuaresma, en solemnidades, fiestas y en las octavas de Navidad y Pascua.' }
+  ]
+ }
+};
+
 export function publishGuides(output,days,paths) {
  const home=readFileSync(join(output,'index.htm'),'utf8');
  for(const [slug,title,hour,label,intro,question,answer] of guides){
@@ -84,15 +156,21 @@ export function publishGuides(output,days,paths) {
    .sort(([a],[b])=>b.slice(0,7).localeCompare(a.slice(0,7)) || a.localeCompare(b));
   const entries=list.map(([key,d])=>`<li><a href="${d.path}${hour?hour+'.htm':''}"><time datetime="${key}">${d.date}</time></a>${d.context?' · '+d.context:''}</li>`).join('');
   const isSemana = slug === 'semana-liturgica';
-  const name = isSemana ? '¿En qué semana de la Liturgia de las Horas estamos hoy? – Salterio I–IV' : (title.length>48?title:title+' – '+label);
+  const extra = hourExtras[slug];
+  const name = isSemana
+   ? '¿En qué semana de la Liturgia de las Horas estamos hoy? – Salterio I–IV'
+   : extra ? extra.titleTag : (title.length>48?title:title+' – '+label);
   const desc = isSemana
    ? 'Consulta al instante en qué semana de la Liturgia de las Horas y del Salterio (I, II, III o IV) estamos hoy, con tabla semanal del tiempo litúrgico.'
-   : title+' · '+label+'. '+intro.split('. ')[0]+'.';
+   : extra ? extra.desc : title+' · '+label+'. '+intro.split('. ')[0]+'.';
   const fullUrl='https://liturgiadelashoras.one'+url;
   const faqItems = isSemana ? [
    { q: '¿En qué semana del Salterio estamos hoy?', a: 'Puedes ver la semana exacta en el recuadro de hoy al principio de esta página o consultarla en la tabla semanal del Salterio (I, II, III y IV).' },
    { q: '¿Cuándo cambia la semana del Salterio?', a: 'La semana litúrgica y del Salterio cambia cada domingo, comenzando el sábado por la tarde con las Primeras Vísperas.' },
    { q: question, a: answer },
+  ] : extra ? [
+   { q: question, a: answer },
+   ...extra.extraFaqs,
   ] : [];
   const graph = [
    {'@type':'WebPage','@id':fullUrl+'#webpage',url:fullUrl,name,description:desc,inLanguage:'es',isPartOf:{'@id':'https://liturgiadelashoras.one/#website'}},
@@ -113,10 +191,16 @@ export function publishGuides(output,days,paths) {
    });
   }
   const guideJsonLd=JSON.stringify({'@context':'https://schema.org','@graph':graph}).replaceAll('<','\\u003c');
-  const extraSection = isSemana ? buildPsalterWeeksTable(days) : '';
+  const extraSection = isSemana
+   ? buildPsalterWeeksTable(days)
+   : extra
+    ? `<section class="home-guide"><h2>${extra.orderTitle}</h2><p>${extra.orderIntro}</p><ol>${extra.steps.map(s=>`<li>${s}</li>`).join('')}</ol></section>`
+    : '';
   const extraFaqHtml = isSemana
    ? `<h2>¿Cuándo cambia la semana del Salterio?</h2><p>La semana litúrgica y del Salterio cambia cada domingo, comenzando el sábado por la tarde con las Primeras Vísperas.</p>`
-   : '';
+   : extra
+    ? extra.extraFaqs.map(({ q, a }) => `<h2>${q}</h2><p>${a}</p>`).join('')
+    : '';
   const html=home.slice(0,home.indexOf('<body>'))
    .replaceAll('https://liturgiadelashoras.one/"',fullUrl+'"')
    .replaceAll(/Liturgia de las Horas de hoy – Laudes, Vísperas y Completas/g,name)
