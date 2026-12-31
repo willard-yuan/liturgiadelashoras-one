@@ -34,11 +34,24 @@
 .sample-hours small { display: block; margin-top: .15rem; font-size: .8125rem; color: var(--site-muted); }
 .sample-arrow { font-size: 1.25rem; }
 .sample-toolbar { padding: .65rem 0; border-block: 1px solid var(--site-border); background: var(--site-bg); margin: 1.5rem 0 2rem; }
+.sample-enhanced .sample-toolbar.audio-active { position: sticky; top: 0; z-index: 3; }
 .sample-toolbar-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.sample-toolbar-primary { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 .sample-toolbar button { font: inherit; font-size: .875rem; color: var(--site-accent); min-height: 44px; padding: .6rem .8rem; background: var(--site-surface); border: 1px solid var(--site-border); border-radius: 6px; cursor: pointer; }
 .sample-toolbar button:hover:not(:disabled) { background: var(--site-date-hover); }
 .sample-toolbar button:disabled { color: var(--site-muted); opacity: .55; cursor: default; }
 .sample-toolbar button:focus-visible { outline: 2px solid var(--site-accent); outline-offset: 3px; }
+.audio-toggle { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; }
+.audio-toggle[aria-pressed="true"] { background: var(--site-accent); color: var(--site-on-accent); border-color: var(--site-accent); }
+.audio-toggle[aria-pressed="true"]:hover:not(:disabled) { background: var(--site-accent-hover); color: var(--site-on-accent); }
+.audio-bar { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-top: .6rem; padding: .5rem .65rem; background: var(--site-surface); border: 1px solid var(--site-border); border-radius: 8px; }
+.audio-controls, .audio-actions { display: flex; align-items: center; gap: .35rem; flex: none; }
+.audio-bar button { min-height: 36px; min-width: 36px; padding: .35rem .55rem; font-size: .8125rem; line-height: 1; }
+.audio-status { margin: 0; font-size: .8125rem; color: var(--site-muted); min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sample-prayer .is-speaking { background: var(--site-date-hover); border-left: 3px solid var(--site-accent); padding: .35rem .65rem; margin-left: -.65rem; border-radius: 0 6px 6px 0; scroll-margin-top: var(--sample-toolbar-offset, 4rem); transition: background-color .2s ease; }
+.audio-listening .sample-prayer > p,
+.audio-listening .sample-prayer > h2,
+.audio-listening .sample-prayer > h3 { cursor: pointer; }
 .sample-toolbar-tools { display: flex; align-items: center; gap: .5rem; }
 .sample-size { display: flex; align-items: center; gap: .4rem; }
 .sample-size > span { font-size: .75rem; color: var(--site-muted); margin-right: .25rem; }
@@ -74,7 +87,11 @@
  .sample-hours a { padding: .9rem 1rem; }
  .sample-enhanced .sample-toolbar { position: sticky; top: 0; z-index: 2; }
  .sample-toolbar button { font-size: .75rem; padding-inline: .6rem; }
+ .sample-toolbar-primary { gap: .35rem; }
  .sample-toolbar-tools { gap: .35rem; }
+ .audio-bar { padding: .4rem .5rem; gap: .4rem; }
+ .audio-bar button { min-height: 36px; min-width: 34px; padding: .3rem .45rem; font-size: .75rem; }
+ .audio-status { font-size: .75rem; }
  .sample-size > span { font-size: .6875rem; }
  .sample-size output { display: block; margin: 0; }
  .sample-size { gap: .25rem; }
@@ -83,7 +100,7 @@
  #prayer-index ol { grid-template-columns: 1fr; }
 }
 @media (max-height: 500px) { .sample-enhanced .sample-toolbar { position: static; } }
-@media print { .sample-site-header, .sample-toolbar, .sample-back, .sample-other-hours, .sample-breadcrumb { display: none; } .sample-main { max-width: none; padding: 0; } .sample-prayer { font-size: 12pt; } }
+@media print { .sample-site-header, .sample-toolbar, .audio-bar, .sample-back, .sample-other-hours, .sample-breadcrumb { display: none; } .sample-main { max-width: none; padding: 0; } .sample-prayer { font-size: 12pt; } .sample-prayer .is-speaking { background: none; border: 0; padding: 0; margin-left: 0; } }
 
 .nearby { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; margin-top: 1.5rem; border-top: 1px solid var(--site-border); }
 @media print { .nearby { display: none; } }
