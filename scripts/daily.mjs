@@ -77,7 +77,7 @@ function buildPsalterWeeksTable(days) {
 const hourExtras = {
  'laudes-de-hoy': {
   titleTag: 'Laudes de hoy – Liturgia de las Horas de la mañana',
-  desc: 'Reza los Laudes de hoy en español paso a paso: invitatorio, himno, salmodia, lectura breve, Benedictus, preces y oración de la mañana.',
+  desc: 'Lee o escucha en voz alta los Laudes de hoy en español: invitatorio, himno, salmodia, lectura breve, Benedictus, preces y oración de la mañana.',
   orderTitle: 'Estructura de los Laudes',
   orderIntro: 'Los Laudes santifican el comienzo del día. Este es el orden habitual del texto que encontrarás al abrir la oración de hoy:',
   steps: [
@@ -95,7 +95,7 @@ const hourExtras = {
  },
  'visperas-de-hoy': {
   titleTag: 'Vísperas de hoy – Liturgia de las Horas de la tarde',
-  desc: 'Reza las Vísperas de hoy en español: himno, salmos, cántico del Nuevo Testamento, lectura breve, Magníficat, preces y oración al atardecer.',
+  desc: 'Lee o escucha en voz alta las Vísperas de hoy en español: himno, salmos, cántico del Nuevo Testamento, lectura breve, Magníficat, preces y oración al atardecer.',
   orderTitle: 'Estructura de las Vísperas',
   orderIntro: 'Las Vísperas ofrecen al Señor el trabajo de la jornada y dan gracias al caer la tarde siguiendo este orden:',
   steps: [
@@ -112,7 +112,7 @@ const hourExtras = {
  },
  'completas-de-hoy': {
   titleTag: 'Completas de hoy – Oración de la noche (Liturgia de las Horas)',
-  desc: 'Reza las Completas de hoy antes de dormir en español: examen de conciencia, himno, salmo, Nunc dimittis, oración final y antífona mariana.',
+  desc: 'Lee o escucha en voz alta las Completas de hoy antes de dormir en español: examen de conciencia, himno, salmo, Nunc dimittis y antífona mariana.',
   orderTitle: 'Estructura de las Completas',
   orderIntro: 'Completas es la oración breve y serena con la que la Iglesia concluye el día antes del descanso nocturno:',
   steps: [
@@ -129,7 +129,7 @@ const hourExtras = {
  },
  'oficio-de-lectura-de-hoy': {
   titleTag: 'Oficio de Lectura de hoy – Liturgia de las Horas',
-  desc: 'Reza el Oficio de Lectura de hoy en español: salmos, primera lectura bíblica, segunda lectura patrística o hagiográfica, responsorios y oración.',
+  desc: 'Lee o escucha en voz alta el Oficio de Lectura de hoy en español: salmos, primera lectura bíblica, segunda lectura patrística, responsorios y oración.',
   orderTitle: 'Estructura del Oficio de Lectura',
   orderIntro: 'El Oficio de Lectura ofrece una meditación más pausada de la Escritura y de la tradición de la Iglesia:',
   steps: [
@@ -204,7 +204,7 @@ export function publishGuides(output,days,paths) {
   const html=home.slice(0,home.indexOf('<body>'))
    .replaceAll('https://liturgiadelashoras.one/"',fullUrl+'"')
    .replaceAll(/Liturgia de las Horas de hoy – Laudes, Vísperas y Completas/g,name)
-   .replaceAll(/Reza la Liturgia de las Horas de hoy[^"]+/g,desc)
+   .replaceAll(/Reza(?: o escucha en voz alta)? la Liturgia de las Horas de hoy[^"]+/g,desc)
    .replace(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/i,`<script type="application/ld+json">${guideJsonLd}</script>`)
    +`<body><main><p><a href="/">← Liturgia de las Horas</a></p><h1>${title}</h1>
    ${dailyPanel(days,hour,slug)}

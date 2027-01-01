@@ -211,6 +211,9 @@
     const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
     const prayerBody = document.querySelector('#cuerpo');
     const audioToggle = document.querySelector('#audio-toggle');
+    const audioHint = document.querySelector('#audio-hint');
+    const audioHintPlay = document.querySelector('#audio-hint-play');
+    const audioHintClose = document.querySelector('#audio-hint-close');
     const audioBar = document.querySelector('#audio-bar');
     const audioPrev = document.querySelector('#audio-prev');
     const audioNext = document.querySelector('#audio-next');
@@ -267,6 +270,26 @@
     };
     syncRateButton();
     audioToggle.hidden = false;
+
+    const dismissHint = () => {
+      if (audioHint) audioHint.hidden = true;
+      try { localStorage.setItem('lh-audio-hint-seen', '1'); } catch { /* Ignore */ }
+      offset();
+    };
+    if (audioHint) {
+      let seen = false;
+      try { seen = localStorage.getItem('lh-audio-hint-seen') === '1'; } catch { /* Ignore */ }
+      if (!seen) {
+        audioHint.hidden = false;
+        offset();
+      }
+      audioHintPlay?.addEventListener('click', () => {
+        dismissHint();
+        track('audio-hint-play', { hour: hourName() });
+        startFrom(0);
+      });
+      audioHintClose?.addEventListener('click', () => dismissHint());
+    }
 
     const clearHighlight = () => {
       activeEl?.classList.remove('is-speaking');
@@ -397,6 +420,7 @@
     };
 
     audioToggle.addEventListener('click', () => {
+      dismissHint();
       if (state === 'playing') pause();
       else if (state === 'paused') startFrom(currentIdx);
       else startFrom(0);
