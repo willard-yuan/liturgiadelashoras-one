@@ -82,3 +82,17 @@ auto-repairs broken relative hour links inside variant subfolders, runs
 pushes verified updates directly to `main` (triggering Cloudflare Git
 auto-deployment). Within 3 days of month end, it also runs `--check-only` to
 alert via workflow failure if the upcoming month is still missing.
+
+### V2 neural audio pipeline (Kokoro-82M + Cloudflare R2)
+
+`scripts/generate-audio.py` batch-generates Spanish neural MP3 tracks and
+paragraph-level timestamp JSON files (`em_alex` and `ef_dora`) from the built
+prayer pages in `dist/sync/` using `mlx-audio` (`Kokoro-82M-bf16`), writing to
+`.audio-out/audio/<YYYY>/<mes>/`. `scripts/upload-audio-r2.mjs` uploads the
+generated tracks and monthly `manifest.json` to Cloudflare R2 with long-lived
+cache headers.
+
+Set `AUDIO_BASE_URL=https://audio.liturgiadelashoras.one` in Cloudflare build
+environment variables to enable V2 neural audio (with dual-voice switching,
+paragraph highlight sync, and lock-screen Media Session controls). Any prayer
+without a pre-generated MP3 seamlessly falls back to browser Web Speech API.

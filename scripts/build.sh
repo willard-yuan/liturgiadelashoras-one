@@ -20,6 +20,7 @@ find "$OUT" -mindepth 1 -delete
 ( cd "$ROOT" && tar -cf - \
     --exclude='./.git' \
     --exclude='./.github' \
+    --exclude='./.audio-out' \
     --exclude='./.workbuddy' \
     --exclude='./dist' \
     --exclude='./.wrangler' \

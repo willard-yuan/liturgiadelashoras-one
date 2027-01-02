@@ -54,6 +54,7 @@
 .audio-bar { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-top: .6rem; padding: .5rem .65rem; background: var(--site-surface); border: 1px solid var(--site-border); border-radius: 8px; }
 .audio-controls, .audio-actions { display: flex; align-items: center; gap: .35rem; flex: none; }
 .audio-bar button { min-height: 36px; min-width: 36px; padding: .35rem .55rem; font-size: .8125rem; line-height: 1; }
+.audio-voice { font-weight: 600; white-space: nowrap; }
 .audio-status { margin: 0; font-size: .8125rem; color: var(--site-muted); min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sample-prayer .is-speaking { background: var(--site-date-hover); border-left: 3px solid var(--site-accent); padding: .35rem .65rem; margin-left: -.65rem; border-radius: 0 6px 6px 0; scroll-margin-top: var(--sample-toolbar-offset, 4rem); transition: background-color .2s ease; }
 .audio-listening .sample-prayer > p,

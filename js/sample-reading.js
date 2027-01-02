@@ -12,13 +12,21 @@
     try { window.umami?.track?.(event, data); } catch { /* Analytics are optional. */ }
   };
 
-  const hourName = () => {
-    const m = location.pathname.match(/\/(oficio|laudes|tercia|sexta|nona|visperas|completas)\.htm$/i);
-    return m ? m[1].toLowerCase() : 'prayer';
+  const parsePrayerRoute = () => {
+    const m = location.pathname.match(/\/sync\/(\d{4})\/([a-z]{3})\/(\d{2})\/(oficio|laudes|tercia|sexta|nona|visperas|completas)\.htm$/i);
+    if (!m) return null;
+    return { year: m[1], month: m[2].toLowerCase(), day: m[3], hour: m[4].toLowerCase() };
   };
 
-  // Restore missing Spanish accents on common upstream liturgical headings so
-  // TTS pronounces them with authentic liturgical stress.
+  const hourName = () => parsePrayerRoute()?.hour || 'prayer';
+
+  const VOICE_LABELS = {
+    em_alex: 'Alex',
+    ef_dora: 'Dora',
+    em_santa: 'Santa',
+  };
+
+  // --- V1 Web Speech Liturgical Text Cleaning ---
   const ACCENT_FIXES = [
     [/\boracion\b/gi, 'Oración'],
     [/\bantifona\b/gi, 'Antífona'],
@@ -29,8 +37,6 @@
     [/\binvocacion\b/gi, 'Invocación'],
   ];
 
-  // Convert ALL-CAPS words (>=4 letters, excluding Roman numerals) into natural
-  // sentence case so TTS doesn't spell them out or mis-stress them.
   const normalizeCaps = text => {
     let out = text.replace(/[A-ZÁÉÍÓÚÜÑ]{4,}/g, word =>
       /^[IVXLCDM]+$/.test(word) ? word : word.toLocaleLowerCase('es')
@@ -70,18 +76,15 @@
       return normalizeCaps(text);
     }
 
-    // Handle pure-rubric paragraphs (stage directions vs. spoken liturgical cues)
     if (isPureRubricBlock(el)) {
       const raw = (clone.textContent || '').replace(/\s+/g, ' ').trim();
       if (!SPOKEN_RUBRIC_RE.test(raw)) return '';
       let spoken = stripBibleRef(raw).replace(/[†*]/g, '').replace(/\s+/g, ' ').trim();
-      // Keep concise canticle title like "Cántico de Zacarías" without all-caps subtitle noise
       const canticle = spoken.match(/^(C[áa]ntico de (?:Zacar[íi]as|Mar[íi]a|Sime[óo]n))/i);
       if (canticle) spoken = canticle[1];
       return normalizeCaps(spoken);
     }
 
-    // Remove inline rubric cues (e.g. "V.", "R.", "Ant. 1", "(en tiempo pascual)")
     for (const rubric of [...clone.querySelectorAll('.rubric')]) {
       const rText = (rubric.textContent || '').replace(/\s+/g, ' ').trim();
       if (!rText || RUBRIC_CUE_RE.test(rText) || /^\(.*\)$/.test(rText) || rText.startsWith('(') || rText.endsWith(')')) {
@@ -89,7 +92,6 @@
       }
     }
 
-    // Preserve natural pauses across <br> line breaks where no punctuation exists
     for (const br of [...clone.querySelectorAll('br')]) {
       const prev = br.previousSibling?.textContent?.trimEnd() || '';
       const sep = prev && !/[,.;:?!»"”–—-]$/.test(prev) ? '. ' : ' ';
@@ -100,13 +102,10 @@
     if (!text || /^\([^)]*\)$/.test(text)) return '';
     text = text.replace(/^(?:[VR]\.|Ant(?:\s*\d+)?\.)\s*/i, '').trim();
     if (!text) return '';
-    // Normalize ALL-CAPS opening cues like "OREMOS," inside prayer paragraphs
     text = text.replace(/^OREMOS[,.:]?\s*/i, 'Oremos. ');
     return text;
   };
 
-  // Split long paragraphs (e.g. Patristic readings in Oficio de Lectura) into
-  // ~210-char sentence chunks to avoid Chrome's ~15s SpeechSynthesis stall.
   const splitChunks = text => {
     if (text.length <= 210) return [text];
     const parts = text.match(/[^.?!;:]+[.?!;:]*\s*/g) || [text];
@@ -126,7 +125,7 @@
     return chunks.length ? chunks : [text];
   };
 
-  const buildQueue = container => {
+  const buildSpeechQueue = container => {
     const items = [];
     let currentSection = '';
     for (const el of container.children) {
@@ -165,6 +164,24 @@
       return s;
     };
     return spanish.sort((a, b) => score(b) - score(a))[0];
+  };
+
+  const resolveAudioBaseUrl = () => {
+    const meta = document.querySelector('meta[name="lh-audio-base"]')?.getAttribute('content') || '';
+    if (meta) return meta.replace(/\/+$/, '');
+    if (location.hostname === '127.0.0.1' || location.hostname === 'localhost') {
+      const override = new URLSearchParams(location.search).get('audio_base');
+      if (override) return override.replace(/\/+$/, '');
+    }
+    return '';
+  };
+
+  const formatTime = sec => {
+    if (!Number.isFinite(sec) || sec < 0) return '0:00';
+    const total = Math.floor(sec);
+    const m = Math.floor(total / 60);
+    const s = total % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
   };
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -207,8 +224,8 @@
       if (jumpAudioToElement) jumpAudioToElement(target);
     }));
 
-    // --- Spanish Liturgical Read-Aloud Engine ---
-    const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
+    // --- Hybrid V2 Neural Audio (Cloudflare R2 MP3) + V1 Web Speech Fallback ---
+    const synth = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined' ? window.speechSynthesis : null;
     const prayerBody = document.querySelector('#cuerpo');
     const audioToggle = document.querySelector('#audio-toggle');
     const audioHint = document.querySelector('#audio-hint');
@@ -218,12 +235,24 @@
     const audioPrev = document.querySelector('#audio-prev');
     const audioNext = document.querySelector('#audio-next');
     const audioStatus = document.querySelector('#audio-status');
+    const audioVoiceBtn = document.querySelector('#audio-voice');
     const audioRate = document.querySelector('#audio-rate');
     const audioStop = document.querySelector('#audio-stop');
-    if (!synth || typeof SpeechSynthesisUtterance === 'undefined' || !prayerBody || !audioToggle || !audioBar) return;
+    if (!prayerBody || !audioToggle || !audioBar) return;
 
-    const queue = buildQueue(prayerBody);
-    if (!queue.length) return;
+    const speechQueue = synth ? buildSpeechQueue(prayerBody) : [];
+    const prayerChildren = [...prayerBody.children];
+    const route = parsePrayerRoute();
+    const audioBase = resolveAudioBaseUrl();
+
+    // Neural audio state (populated asynchronously if R2 manifest has this track)
+    let neuralVoices = [];
+    let selectedVoice = '';
+    try { selectedVoice = localStorage.getItem('lh-audio-voice') || ''; } catch { /* Ignore */ }
+    let mode = 'speech'; // 'neural' | 'speech'
+    let audioEl = null;
+    let neuralMeta = null; // { duration, segments: [{ i, s, e, sec, el }] }
+    let neuralLoading = false;
 
     const rates = [0.8, 0.9, 1.0, 1.15];
     let rateIndex = 1;
@@ -233,12 +262,11 @@
       if (found >= 0) rateIndex = found;
     } catch { /* Default rate applies. */ }
 
-    let voice = pickSpanishVoice(synth);
-    const refreshVoice = () => { voice = pickSpanishVoice(synth); };
-    if (typeof synth.addEventListener === 'function') {
-      synth.addEventListener('voiceschanged', refreshVoice);
-    } else {
-      synth.onvoiceschanged = refreshVoice;
+    let speechVoice = synth ? pickSpanishVoice(synth) : null;
+    if (synth) {
+      const refreshVoice = () => { speechVoice = pickSpanishVoice(synth); };
+      if (typeof synth.addEventListener === 'function') synth.addEventListener('voiceschanged', refreshVoice);
+      else synth.onvoiceschanged = refreshVoice;
     }
 
     let state = 'idle'; // 'idle' | 'playing' | 'paused'
@@ -254,7 +282,7 @@
       try {
         wakeLock = await navigator.wakeLock.request('screen');
         wakeLock.addEventListener?.('release', () => { wakeLock = null; });
-      } catch { /* Wake Lock is optional and requires active visible tab. */ }
+      } catch { /* Optional */ }
     };
 
     const releaseWakeLock = () => {
@@ -269,27 +297,45 @@
       audioRate.setAttribute('aria-label', `Velocidad de lectura ${formatRate(rates[rateIndex])}. Pulsar para cambiar`);
     };
     syncRateButton();
-    audioToggle.hidden = false;
+
+    const syncVoiceButton = () => {
+      if (!audioVoiceBtn) return;
+      if (mode === 'neural' && neuralVoices.length > 1) {
+        const label = VOICE_LABELS[selectedVoice] || selectedVoice;
+        audioVoiceBtn.hidden = false;
+        audioVoiceBtn.textContent = `Voz: ${label}`;
+        audioVoiceBtn.setAttribute('aria-label', `Voz actual ${label}. Pulsar para cambiar de voz`);
+      } else {
+        audioVoiceBtn.hidden = true;
+      }
+    };
+
+    const revealAudioControls = () => {
+      audioToggle.hidden = false;
+      if (audioHint) {
+        let seen = false;
+        try { seen = localStorage.getItem('lh-audio-hint-seen') === '1'; } catch { /* Ignore */ }
+        if (!seen) {
+          audioHint.hidden = false;
+          offset();
+        }
+      }
+    };
+
+    if (speechQueue.length > 0) revealAudioControls();
 
     const dismissHint = () => {
       if (audioHint) audioHint.hidden = true;
       try { localStorage.setItem('lh-audio-hint-seen', '1'); } catch { /* Ignore */ }
       offset();
     };
-    if (audioHint) {
-      let seen = false;
-      try { seen = localStorage.getItem('lh-audio-hint-seen') === '1'; } catch { /* Ignore */ }
-      if (!seen) {
-        audioHint.hidden = false;
-        offset();
-      }
-      audioHintPlay?.addEventListener('click', () => {
-        dismissHint();
-        track('audio-hint-play', { hour: hourName() });
-        startFrom(0);
-      });
-      audioHintClose?.addEventListener('click', () => dismissHint());
-    }
+
+    audioHintPlay?.addEventListener('click', () => {
+      dismissHint();
+      track('audio-hint-play', { hour: hourName(), mode });
+      startFrom(0);
+    });
+    audioHintClose?.addEventListener('click', () => dismissHint());
 
     const clearHighlight = () => {
       activeEl?.classList.remove('is-speaking');
@@ -305,6 +351,18 @@
       }
     };
 
+    const setHighlightedElement = el => {
+      if (activeEl === el) return;
+      clearHighlight();
+      if (!el) return;
+      activeEl = el;
+      activeEl.classList.add('is-speaking');
+      scrollIfNeeded(activeEl);
+    };
+
+    const activeQueueLength = () =>
+      mode === 'neural' ? (neuralMeta?.segments?.length || 0) : speechQueue.length;
+
     const syncUI = () => {
       const isPlaying = state === 'playing';
       const isActive = state !== 'idle';
@@ -314,43 +372,184 @@
       audioBar.hidden = !isActive;
       toolbar.classList.toggle('audio-active', isActive);
       document.body.classList.toggle('audio-listening', isActive);
+      syncVoiceButton();
+
       if (isActive) {
-        const item = queue[currentIdx];
+        const total = activeQueueLength();
         audioPrev.disabled = currentIdx <= 0;
-        audioNext.disabled = currentIdx >= queue.length - 1;
-        audioStatus.textContent = `${state === 'paused' ? 'Pausado · ' : ''}${item.section} (${currentIdx + 1}/${queue.length})`;
+        audioNext.disabled = total <= 0 || currentIdx >= total - 1;
+        if (mode === 'neural') {
+          if (neuralLoading) {
+            audioStatus.textContent = 'Cargando audio…';
+          } else {
+            const seg = neuralMeta?.segments?.[currentIdx];
+            const cur = formatTime(audioEl?.currentTime || 0);
+            const dur = formatTime(audioEl?.duration || neuralMeta?.duration || 0);
+            const prefix = state === 'paused' ? 'Pausado · ' : '';
+            audioStatus.textContent = `${prefix}${seg?.sec || 'Oración'} · ${cur} / ${dur}`;
+          }
+        } else {
+          const item = speechQueue[currentIdx];
+          audioStatus.textContent = `${state === 'paused' ? 'Pausado · ' : ''}${item?.section || 'Oración'} (${currentIdx + 1}/${speechQueue.length})`;
+        }
       } else {
         audioStatus.textContent = '';
       }
       offset();
     };
 
+    // --- Media Session API (Lock-screen controls for V2 Neural MP3) ---
+    const updateMediaSession = () => {
+      if (!('mediaSession' in navigator)) return;
+      const headingText = document.querySelector('.sample-heading h1')?.textContent?.replace(/\s+/g, ' ').trim() || document.title;
+      const voiceLabel = VOICE_LABELS[selectedVoice] || selectedVoice;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: headingText,
+          artist: 'Liturgia de las Horas',
+          album: voiceLabel ? `Voz ${voiceLabel}` : 'Oficio Divino',
+          artwork: [
+            { src: '/images/apple-touch-icon-180x180.png?v=2', sizes: '180x180', type: 'image/png' },
+            { src: '/images/liturgia-de-las-horas.png?v=2', sizes: '1200x630', type: 'image/png' },
+          ],
+        });
+        navigator.mediaSession.setActionHandler('play', () => resumePlayback());
+        navigator.mediaSession.setActionHandler('pause', () => pause());
+        navigator.mediaSession.setActionHandler('previoustrack', () => { if (currentIdx > 0) startFrom(currentIdx - 1); });
+        navigator.mediaSession.setActionHandler('nexttrack', () => { if (currentIdx < activeQueueLength() - 1) startFrom(currentIdx + 1); });
+        navigator.mediaSession.setActionHandler('seekbackward', () => { if (audioEl) audioEl.currentTime = Math.max(0, audioEl.currentTime - 10); });
+        navigator.mediaSession.setActionHandler('seekforward', () => { if (audioEl) audioEl.currentTime = Math.min(audioEl.duration || 0, audioEl.currentTime + 10); });
+      } catch { /* Ignore unsupported MediaSession actions */ }
+    };
+
+    // --- V2 Neural Audio Helpers ---
+    const trackUrls = voiceId => {
+      const base = `${audioBase}/audio/${route.year}/${route.month}/${route.day}/${route.hour}/${voiceId}`;
+      return { mp3: `${base}.mp3`, json: `${base}.json` };
+    };
+
+    const ensureAudioEl = () => {
+      if (audioEl) return audioEl;
+      audioEl = new Audio();
+      audioEl.preload = 'metadata';
+
+      audioEl.addEventListener('timeupdate', () => {
+        if (mode !== 'neural' || state === 'idle' || !neuralMeta?.segments?.length) return;
+        const t = audioEl.currentTime;
+        const segs = neuralMeta.segments;
+        // Find active segment for current playback time
+        let idx = currentIdx;
+        if (!segs[idx] || t < segs[idx].s || t > segs[idx].e + 0.4) {
+          let found = 0;
+          for (let i = 0; i < segs.length; i += 1) {
+            if (t >= segs[i].s) found = i;
+            else break;
+          }
+          idx = found;
+        }
+        currentIdx = idx;
+        setHighlightedElement(segs[idx]?.el || null);
+        syncUI();
+      });
+
+      audioEl.addEventListener('ended', () => {
+        if (mode !== 'neural') return;
+        stop(true);
+      });
+
+      audioEl.addEventListener('error', () => {
+        if (mode !== 'neural' || state === 'idle') return;
+        // Graceful fallback to V1 Web Speech if MP3 fails to load
+        if (speechQueue.length > 0) {
+          mode = 'speech';
+          neuralLoading = false;
+          startFrom(0);
+        } else {
+          stop(false);
+        }
+      });
+
+      return audioEl;
+    };
+
+    const loadNeuralTrack = async voiceId => {
+      const urls = trackUrls(voiceId);
+      const res = await fetch(urls.json);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const segs = (data.segments || [])
+        .map(seg => ({ ...seg, el: prayerChildren[seg.i] || null }))
+        .filter(seg => seg.el);
+      neuralMeta = { voice: voiceId, duration: data.duration || 0, segments: segs };
+      const el = ensureAudioEl();
+      if (el.src !== urls.mp3) {
+        el.src = urls.mp3;
+      }
+      // Neural MP3 is already synthesized at 0.92 calm pace; map 0.9x -> 1.0 native playbackRate
+      el.playbackRate = Number((rates[rateIndex] / 0.9).toFixed(2));
+    };
+
+    const startNeuralFrom = async idx => {
+      const myRun = ++runId;
+      state = 'playing';
+      neuralLoading = true;
+      syncUI();
+      try {
+        if (!neuralMeta || neuralMeta.voice !== selectedVoice) {
+          await loadNeuralTrack(selectedVoice);
+        }
+        if (myRun !== runId || state !== 'playing') return;
+        neuralLoading = false;
+        const segs = neuralMeta.segments;
+        currentIdx = Math.max(0, Math.min(segs.length - 1, idx));
+        const targetTime = segs[currentIdx]?.s ?? 0;
+        const el = ensureAudioEl();
+        el.playbackRate = Number((rates[rateIndex] / 0.9).toFixed(2));
+        if (Math.abs(el.currentTime - targetTime) > 0.35) {
+          el.currentTime = targetTime;
+        }
+        setHighlightedElement(segs[currentIdx]?.el || null);
+        updateMediaSession();
+        if (!trackedSession) {
+          trackedSession = true;
+          track('audio-play', { hour: hourName(), mode: 'neural', voice: selectedVoice, rate: rates[rateIndex] });
+        }
+        await el.play();
+        if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+        syncUI();
+      } catch {
+        if (myRun !== runId) return;
+        neuralLoading = false;
+        if (speechQueue.length > 0) {
+          mode = 'speech';
+          startFrom(0);
+        } else {
+          stop(false);
+        }
+      }
+    };
+
+    // --- V1 Web Speech Helpers ---
     const cancelSpeech = () => {
       runId += 1;
       if (pauseTimer) { clearTimeout(pauseTimer); pauseTimer = 0; }
-      try { synth.cancel(); } catch { /* Ignore browser cancel quirks. */ }
+      if (synth) {
+        try { synth.cancel(); } catch { /* Ignore */ }
+      }
     };
 
     const speakChunk = (itemIdx, chunkIdx, myRun) => {
-      if (myRun !== runId || state !== 'playing') return;
-      const item = queue[itemIdx];
-      if (!item) {
-        stop(true);
-        return;
-      }
+      if (myRun !== runId || state !== 'playing' || !synth) return;
+      const item = speechQueue[itemIdx];
+      if (!item) { stop(true); return; }
       currentIdx = itemIdx;
-      if (activeEl !== item.el) {
-        clearHighlight();
-        activeEl = item.el;
-        activeEl.classList.add('is-speaking');
-        scrollIfNeeded(activeEl);
-      }
+      setHighlightedElement(item.el);
       syncUI();
 
       const utter = new SpeechSynthesisUtterance(item.chunks[chunkIdx]);
-      if (!voice) voice = pickSpanishVoice(synth);
-      if (voice) utter.voice = voice;
-      utter.lang = voice ? voice.lang : 'es-ES';
+      if (!speechVoice) speechVoice = pickSpanishVoice(synth);
+      if (speechVoice) utter.voice = speechVoice;
+      utter.lang = speechVoice ? speechVoice.lang : 'es-ES';
       utter.rate = rates[rateIndex];
       utter.pitch = 1;
 
@@ -358,7 +557,7 @@
         if (myRun !== runId || state !== 'playing') return;
         if (chunkIdx + 1 < item.chunks.length) {
           speakChunk(itemIdx, chunkIdx + 1, myRun);
-        } else if (itemIdx + 1 < queue.length) {
+        } else if (itemIdx + 1 < speechQueue.length) {
           const delay = item.isHeading ? 600 : 280;
           pauseTimer = setTimeout(() => {
             pauseTimer = 0;
@@ -372,7 +571,7 @@
       utter.onerror = event => {
         if (myRun !== runId) return;
         if (event?.error === 'canceled' || event?.error === 'interrupted') return;
-        if (itemIdx + 1 < queue.length) {
+        if (itemIdx + 1 < speechQueue.length) {
           pauseTimer = setTimeout(() => {
             pauseTimer = 0;
             speakChunk(itemIdx + 1, 0, myRun);
@@ -385,23 +584,47 @@
       synth.speak(utter);
     };
 
+    // --- Unified Transport Controls ---
     const startFrom = idx => {
+      if (mode === 'neural') {
+        cancelSpeech();
+        startNeuralFrom(idx);
+        return;
+      }
+      if (!speechQueue.length) return;
       cancelSpeech();
-      currentIdx = Math.max(0, Math.min(queue.length - 1, idx));
+      currentIdx = Math.max(0, Math.min(speechQueue.length - 1, idx));
       state = 'playing';
       acquireWakeLock();
       if (!trackedSession) {
         trackedSession = true;
-        track('audio-play', { hour: hourName(), rate: rates[rateIndex] });
+        track('audio-play', { hour: hourName(), mode: 'speech', rate: rates[rateIndex] });
       }
       const myRun = runId;
       speakChunk(currentIdx, 0, myRun);
     };
 
+    const resumePlayback = () => {
+      if (mode === 'neural' && audioEl && neuralMeta) {
+        state = 'playing';
+        audioEl.playbackRate = Number((rates[rateIndex] / 0.9).toFixed(2));
+        audioEl.play().catch(() => startNeuralFrom(currentIdx));
+        if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+        syncUI();
+      } else {
+        startFrom(currentIdx);
+      }
+    };
+
     const pause = () => {
       if (state !== 'playing') return;
-      cancelSpeech();
-      releaseWakeLock();
+      if (mode === 'neural' && audioEl) {
+        audioEl.pause();
+        if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+      } else {
+        cancelSpeech();
+        releaseWakeLock();
+      }
       state = 'paused';
       syncUI();
     };
@@ -409,10 +632,23 @@
     const stop = completed => {
       cancelSpeech();
       releaseWakeLock();
+      if (audioEl) {
+        audioEl.pause();
+        try { audioEl.currentTime = 0; } catch { /* Ignore */ }
+      }
+      if ('mediaSession' in navigator) {
+        try { navigator.mediaSession.playbackState = 'none'; } catch { /* Ignore */ }
+      }
       if (completed) {
-        track('audio-complete', { hour: hourName(), rate: rates[rateIndex] });
+        track('audio-complete', {
+          hour: hourName(),
+          mode,
+          ...(mode === 'neural' ? { voice: selectedVoice } : {}),
+          rate: rates[rateIndex],
+        });
       }
       state = 'idle';
+      neuralLoading = false;
       currentIdx = 0;
       trackedSession = false;
       clearHighlight();
@@ -422,7 +658,7 @@
     audioToggle.addEventListener('click', () => {
       dismissHint();
       if (state === 'playing') pause();
-      else if (state === 'paused') startFrom(currentIdx);
+      else if (state === 'paused') resumePlayback();
       else startFrom(0);
     });
 
@@ -431,15 +667,32 @@
     });
 
     audioNext.addEventListener('click', () => {
-      if (currentIdx < queue.length - 1) startFrom(currentIdx + 1);
+      if (currentIdx < activeQueueLength() - 1) startFrom(currentIdx + 1);
+    });
+
+    audioVoiceBtn?.addEventListener('click', () => {
+      if (mode !== 'neural' || neuralVoices.length < 2) return;
+      const nextIdx = (neuralVoices.indexOf(selectedVoice) + 1) % neuralVoices.length;
+      selectedVoice = neuralVoices[nextIdx];
+      try { localStorage.setItem('lh-audio-voice', selectedVoice); } catch { /* Ignore */ }
+      syncVoiceButton();
+      track('audio-voice', { hour: hourName(), voice: selectedVoice });
+      const resumeAt = currentIdx;
+      neuralMeta = null;
+      if (state === 'playing') startNeuralFrom(resumeAt);
+      else syncUI();
     });
 
     audioRate.addEventListener('click', () => {
       rateIndex = (rateIndex + 1) % rates.length;
       try { localStorage.setItem('lh-audio-rate', String(rates[rateIndex])); } catch { /* Ignore */ }
       syncRateButton();
-      track('audio-rate', { hour: hourName(), rate: rates[rateIndex] });
-      if (state === 'playing') startFrom(currentIdx);
+      track('audio-rate', { hour: hourName(), mode, rate: rates[rateIndex] });
+      if (mode === 'neural' && audioEl) {
+        audioEl.playbackRate = Number((rates[rateIndex] / 0.9).toFixed(2));
+      } else if (state === 'playing') {
+        startFrom(currentIdx);
+      }
     });
 
     audioStop.addEventListener('click', () => stop(false));
@@ -451,34 +704,64 @@
       }
     });
 
-    const elToIndex = new Map(queue.map((item, i) => [item.el, i]));
+    const speechElToIndex = new Map(speechQueue.map((item, i) => [item.el, i]));
+    const indexForElement = target => {
+      if (mode === 'neural' && neuralMeta?.segments) {
+        return neuralMeta.segments.findIndex(seg => seg.el === target);
+      }
+      return speechElToIndex.has(target) ? speechElToIndex.get(target) : -1;
+    };
+
     jumpAudioToElement = target => {
-      if (state === 'idle' || !elToIndex.has(target)) return;
-      if (state === 'playing') startFrom(elToIndex.get(target));
+      if (state === 'idle') return;
+      const idx = indexForElement(target);
+      if (idx < 0) return;
+      if (state === 'playing') startFrom(idx);
       else {
-        currentIdx = elToIndex.get(target);
-        clearHighlight();
-        activeEl = target;
-        activeEl.classList.add('is-speaking');
+        currentIdx = idx;
+        setHighlightedElement(target);
+        if (mode === 'neural' && audioEl && neuralMeta?.segments?.[idx]) {
+          audioEl.currentTime = neuralMeta.segments[idx].s;
+        }
         syncUI();
       }
     };
 
-    // While audio bar is open, clicking any prayer paragraph jumps playback there
     prayerBody.addEventListener('click', event => {
       if (state === 'idle') return;
       if (event.target.closest('a')) return;
       const target = event.target.closest('#cuerpo > p, #cuerpo > h2, #cuerpo > h3');
-      if (!target || !elToIndex.has(target)) return;
-      startFrom(elToIndex.get(target));
+      if (!target) return;
+      const idx = indexForElement(target);
+      if (idx >= 0) startFrom(idx);
     });
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && state === 'playing') {
+      if (document.visibilityState === 'visible' && state === 'playing' && mode === 'speech') {
         acquireWakeLock();
       }
     });
     window.addEventListener('pagehide', () => stop(false));
     window.addEventListener('beforeunload', () => stop(false));
+
+    // Probe monthly R2 audio manifest in background; upgrade to V2 Neural MP3 if available
+    if (audioBase && route) {
+      fetch(`${audioBase}/audio/${route.year}/${route.month}/manifest.json`)
+        .then(r => (r.ok ? r.json() : null))
+        .then(manifest => {
+          const voices = manifest?.tracks?.[`${route.day}/${route.hour}`];
+          if (!Array.isArray(voices) || !voices.length) return;
+          neuralVoices = voices;
+          if (!selectedVoice || !neuralVoices.includes(selectedVoice)) {
+            selectedVoice = neuralVoices.includes('em_alex') ? 'em_alex' : neuralVoices[0];
+          }
+          if (state === 'idle') {
+            mode = 'neural';
+            revealAudioControls();
+            syncVoiceButton();
+          }
+        })
+        .catch(() => { /* Silently stay on V1 Web Speech fallback */ });
+    }
   });
 })();
