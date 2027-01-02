@@ -22,13 +22,17 @@ const guides = [
  '¿Por qué cambia la celebración al atardecer?', 'Las primeras Vísperas pueden corresponder al domingo o a la solemnidad siguiente. Consulta el encabezado de la hora antes de elegir los textos.'],
  ['como-rezar-la-liturgia-de-las-horas','Cómo rezar la Liturgia de las Horas','','Guía para empezar',
  'Comienza por una hora que puedas repetir durante la semana. Por la mañana elige Laudes, al caer la tarde Vísperas y antes de dormir Completas. Abre la fecha y lee primero las indicaciones en rojo para distinguirlas del texto que vas a recitar.',
- '¿Cómo seguir un salmo y su antífona?', 'Lee la antífona antes del salmo y repítela donde se indica. En grupo podéis alternar las estrofas entre dos coros. En los responsorios, V. señala el versículo y R. la respuesta. Si rezas a solas, lee ambas partes. Tras la lectura, guarda unos instantes de silencio y continúa con la oración indicada.']
+ '¿Cómo seguir un salmo y su antífona?', 'Lee la antífona antes del salmo y repítela donde se indica. En grupo podéis alternar las estrofas entre dos coros. En los responsorios, V. señala el versículo y R. la respuesta. Si rezas a solas, lee ambas partes. Tras la lectura, guarda unos instantes de silencio y continúa con la oración indicada.'],
+ ['liturgia-de-las-horas-en-audio','Liturgia de las Horas en audio','','Audio natural en español',
+ 'Escucha hoy Laudes, Vísperas y Completas en español con voces naturales (Alex y Dora), seguimiento sincronizado de párrafos y reproducción con pantalla bloqueada, sin crear cuenta ni instalar aplicaciones.',
+ '¿Qué horas tienen audio natural en español?', 'Laudes, Vísperas y Completas cuentan con audio natural en dos voces (Alex y Dora) listo para reproducir con la pantalla bloqueada. El resto de horas también dispone de lectura en voz alta integrada en el navegador.']
 ];
 
 export function dailyPanel(days, hour='', current='') {
- return `<section class="daily" aria-label="Oración por fecha" data-hour="${hour}">
+ const mode = current === 'liturgia-de-las-horas-en-audio' ? ' data-mode="audio"' : '';
+ return `<section class="daily" aria-label="Oración por fecha" data-hour="${hour}"${mode}>
  <div class="daily-result" aria-live="polite">Elige una fecha para consultar los textos disponibles.</div>
- <nav aria-label="Oraciones y guías">${guides.filter(g=>g[0]!==current).map(([slug,title])=>`<a href="/${slug}/">${slug==='semana-liturgica'?'Semana litúrgica':slug.startsWith('como-')?'Cómo rezar':title}</a>`).join('')}</nav>
+ <nav aria-label="Oraciones y guías">${guides.filter(g=>g[0]!==current).map(([slug,title])=>`<a href="/${slug}/">${slug==='semana-liturgica'?'Semana litúrgica':slug.startsWith('como-')?'Cómo rezar':slug==='liturgia-de-las-horas-en-audio'?'Audio de hoy':title}</a>`).join('')}</nav>
  </section><script type="application/json" id="published-days">${JSON.stringify(days).replaceAll('<','\\u003c')}</script>`;
 }
 
@@ -142,6 +146,22 @@ const hourExtras = {
   extraFaqs: [
    { q: '¿A qué hora del día se puede rezar el Oficio de Lectura?', a: 'Puede rezarse a cualquier hora del día o incluso durante la vigilia nocturna, eligiendo el momento de mayor silencio.' },
    { q: '¿Cuándo se reza el Te Deum en el Oficio de Lectura?', a: 'Se añade después de la segunda lectura los domingos fuera de Cuaresma, en solemnidades, fiestas y en las octavas de Navidad y Pascua.' }
+  ]
+ },
+ 'liturgia-de-las-horas-en-audio': {
+  titleTag: 'Liturgia de las Horas en audio de hoy – Laudes, Vísperas y Completas',
+  desc: 'Escucha hoy la Liturgia de las Horas en audio en español: Laudes, Vísperas y Completas con voces naturales (Alex y Dora), seguimiento de párrafos y pantalla bloqueada.',
+  orderTitle: 'Cómo escuchar la Liturgia de las Horas en audio',
+  orderIntro: 'El reproductor integrado está pensado para rezar con serenidad en casa, de camino al trabajo o antes de dormir:',
+  steps: [
+   '<strong>Elige tu voz preferida (Alex o Dora):</strong> alterna entre voz masculina y femenina directamente en la barra de reproducción; tu elección se guarda automáticamente.',
+   '<strong>Seguimiento sincronizado de párrafos:</strong> cada estrofa se resalta mientras suena, y puedes pulsar cualquier párrafo para saltar a ese momento.',
+   '<strong>Pantalla bloqueada en móvil:</strong> en Laudes, Vísperas y Completas con audio natural puedes apagar la pantalla y controlar la oración desde la pantalla de bloqueo.',
+   '<strong>Ritmo de oración ajustable:</strong> cambia la velocidad entre 0,8×, 0,9×, 1× y 1,15× según tu preferencia.'
+  ],
+  extraFaqs: [
+   { q: '¿Puedo escuchar la oración con la pantalla del móvil bloqueada?', a: 'Sí. Las horas con audio natural (Laudes, Vísperas y Completas) utilizan reproducción de audio compatible con pantalla bloqueada y controles multimedia en iOS y Android.' },
+   { q: '¿Necesito registrarme o descargar una aplicación para escuchar?', a: 'No. El audio en español es gratuito y funciona directamente desde el navegador de tu teléfono u ordenador.' }
   ]
  }
 };

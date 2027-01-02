@@ -185,6 +185,38 @@
   };
 
   document.addEventListener('DOMContentLoaded', () => {
+    // --- Date Page: highlight hours that have V2 neural audio available ---
+    if (document.body.classList.contains('sample-day')) {
+      const audioBase = resolveAudioBaseUrl();
+      const dayMatch = location.pathname.match(/\/sync\/(\d{4})\/([a-z]{3})\/(\d{2})\/(?:index\.html?)?$/i);
+      if (!audioBase || !dayMatch) return;
+      const [, year, month, day] = dayMatch;
+      fetch(`${audioBase}/audio/${year}/${month.toLowerCase()}/manifest.json`)
+        .then(r => (r.ok ? r.json() : null))
+        .then(manifest => {
+          const tracks = manifest?.tracks;
+          if (!tracks) return;
+          for (const anchor of document.querySelectorAll('.sample-hours a[href]')) {
+            const m = anchor.getAttribute('href').match(/^(?:.*\/)?(oficio|laudes|tercia|sexta|nona|visperas|completas)\.htm$/i);
+            if (!m) continue;
+            const voices = tracks[`${day}/${m[1].toLowerCase()}`];
+            if (!Array.isArray(voices) || !voices.length) continue;
+            const arrow = anchor.querySelector('.sample-arrow');
+            if (!arrow || anchor.querySelector('.sample-audio-badge')) continue;
+            const wrap = document.createElement('span');
+            wrap.className = 'sample-hour-right';
+            const badge = document.createElement('span');
+            badge.className = 'sample-audio-badge';
+            badge.textContent = '🎧 Audio';
+            badge.title = 'Audio natural en español (Alex y Dora)';
+            arrow.replaceWith(wrap);
+            wrap.append(badge, arrow);
+          }
+        })
+        .catch(() => { /* Silently ignore if manifest unavailable */ });
+      return;
+    }
+
     document.body.classList.add('sample-enhanced');
     const toolbar = document.querySelector('.sample-toolbar');
     const toggle = document.querySelector('#index-toggle');
@@ -192,6 +224,7 @@
     const down = document.querySelector('#size-down');
     const up = document.querySelector('#size-up');
     const status = document.querySelector('#size-status');
+    if (!toolbar || !toggle || !index || !down || !up || !status) return;
     index.hidden = true; toggle.hidden = false; toggle.setAttribute('aria-expanded', 'false');
     document.querySelector('.sample-size').hidden = false;
 
@@ -310,11 +343,23 @@
       }
     };
 
+    const hintStorageKey = () => (mode === 'neural' ? 'lh-audio-v2-hint-seen' : 'lh-audio-hint-seen');
+
+    const syncHintCopy = () => {
+      if (!audioHint) return;
+      const span = audioHint.querySelector('span');
+      if (!span) return;
+      if (mode === 'neural') {
+        span.innerHTML = '<strong>Audio natural disponible:</strong> escucha con voz de <strong>Alex o Dora</strong>, seguimiento de párrafos y pantalla bloqueada.';
+      }
+    };
+
     const revealAudioControls = () => {
       audioToggle.hidden = false;
-      if (audioHint) {
+      syncHintCopy();
+      if (audioHint && state === 'idle') {
         let seen = false;
-        try { seen = localStorage.getItem('lh-audio-hint-seen') === '1'; } catch { /* Ignore */ }
+        try { seen = localStorage.getItem(hintStorageKey()) === '1'; } catch { /* Ignore */ }
         if (!seen) {
           audioHint.hidden = false;
           offset();
@@ -326,7 +371,10 @@
 
     const dismissHint = () => {
       if (audioHint) audioHint.hidden = true;
-      try { localStorage.setItem('lh-audio-hint-seen', '1'); } catch { /* Ignore */ }
+      try {
+        localStorage.setItem('lh-audio-hint-seen', '1');
+        if (mode === 'neural') localStorage.setItem('lh-audio-v2-hint-seen', '1');
+      } catch { /* Ignore */ }
       offset();
     };
 
@@ -517,9 +565,18 @@
         await el.play();
         if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
         syncUI();
-      } catch {
+      } catch (err) {
         if (myRun !== runId) return;
         neuralLoading = false;
+        if (err && err.name === 'NotAllowedError') {
+          // Browser blocked autoplay without a gesture on this page: leave bar open and ready for 1 tap
+          state = 'paused';
+          syncUI();
+          const voiceLabel = VOICE_LABELS[selectedVoice] || selectedVoice;
+          audioStatus.textContent = `Listo para escuchar (Voz ${voiceLabel}) · pulsa ▶ Reanudar`;
+          audioToggle.focus({ preventScroll: true });
+          return;
+        }
         if (speechQueue.length > 0) {
           mode = 'speech';
           startFrom(0);
@@ -744,24 +801,53 @@
     window.addEventListener('pagehide', () => stop(false));
     window.addEventListener('beforeunload', () => stop(false));
 
+    // Check if user arrived via homepage/guide "Escuchar" CTA (?audio=1)
+    const params = new URLSearchParams(location.search);
+    const wantsAutoAudio = params.get('audio') === '1';
+    if (wantsAutoAudio && history.replaceState) {
+      params.delete('audio');
+      const cleanUrl = location.pathname + (params.toString() ? `?${params}` : '') + location.hash;
+      history.replaceState(null, '', cleanUrl);
+    }
+
+    const triggerAudioIntent = () => {
+      dismissHint();
+      if (mode === 'neural') {
+        startFrom(0);
+      } else if (speechQueue.length > 0) {
+        // Web Speech requires a user gesture on most mobile browsers; open bar ready to tap
+        state = 'paused';
+        currentIdx = 0;
+        syncUI();
+        audioStatus.textContent = 'Listo para escuchar · pulsa ▶ Reanudar';
+        audioToggle.focus({ preventScroll: true });
+      }
+    };
+
     // Probe monthly R2 audio manifest in background; upgrade to V2 Neural MP3 if available
     if (audioBase && route) {
       fetch(`${audioBase}/audio/${route.year}/${route.month}/manifest.json`)
         .then(r => (r.ok ? r.json() : null))
         .then(manifest => {
           const voices = manifest?.tracks?.[`${route.day}/${route.hour}`];
-          if (!Array.isArray(voices) || !voices.length) return;
-          neuralVoices = voices;
-          if (!selectedVoice || !neuralVoices.includes(selectedVoice)) {
-            selectedVoice = neuralVoices.includes('em_alex') ? 'em_alex' : neuralVoices[0];
+          if (Array.isArray(voices) && voices.length) {
+            neuralVoices = voices;
+            if (!selectedVoice || !neuralVoices.includes(selectedVoice)) {
+              selectedVoice = neuralVoices.includes('em_alex') ? 'em_alex' : neuralVoices[0];
+            }
+            if (state === 'idle') {
+              mode = 'neural';
+              revealAudioControls();
+              syncVoiceButton();
+            }
           }
-          if (state === 'idle') {
-            mode = 'neural';
-            revealAudioControls();
-            syncVoiceButton();
-          }
+          if (wantsAutoAudio && state === 'idle') triggerAudioIntent();
         })
-        .catch(() => { /* Silently stay on V1 Web Speech fallback */ });
+        .catch(() => {
+          if (wantsAutoAudio && state === 'idle') triggerAudioIntent();
+        });
+    } else if (wantsAutoAudio) {
+      triggerAudioIntent();
     }
   });
 })();

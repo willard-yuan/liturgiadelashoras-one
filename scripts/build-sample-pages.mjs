@@ -20,9 +20,9 @@ const plain = html => html.replace(/<[^>]*>/g,'').replace(/&(?:aacute|eacute|iac
 function shell(source,body,isReader){
  const head=/<head>([\s\S]*?)<\/head>/i.exec(source)[1]
   .replace(/<meta\b[^>]*name="viewport"[^>]*>/i,'<meta name="viewport" content="width=device-width, initial-scale=1">')
-  .replace(/<link\b[^>]*rel=stylesheet[^>]*>/i,'<link rel="stylesheet" href="/css/sample-pages.css?v=4">');
- const audioMeta = isReader && audioBaseUrl ? `<meta name="lh-audio-base" content="${esc(audioBaseUrl)}">` : '';
- return `<!doctype html><html lang="es"><head>${head}${audioMeta}${isReader?'<script src="/js/sample-reading.js?v=4"></script>':''}</head>
+  .replace(/<link\b[^>]*rel=stylesheet[^>]*>/i,'<link rel="stylesheet" href="/css/sample-pages.css?v=5">');
+ const audioMeta = audioBaseUrl ? `<meta name="lh-audio-base" content="${esc(audioBaseUrl)}">` : '';
+ return `<!doctype html><html lang="es"><head>${head}${audioMeta}<script src="/js/sample-reading.js?v=5"></script></head>
  <body class="sample-page ${isReader?'sample-reader':'sample-day'}">
  <a class="sample-skip" href="#main">Saltar al contenido</a>
  <header class="sample-site-header"><a class="sample-brand" href="/"><img src="/images/prayer-icon.png" width="36" height="36" alt="">Liturgia de las Horas</a><a href="/">Calendario <span aria-hidden="true">↗</span></a></header>

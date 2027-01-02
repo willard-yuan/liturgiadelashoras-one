@@ -32,6 +32,8 @@
 .sample-hours a:hover { background: var(--site-date-hover); }
 .sample-hours strong { display: block; font-size: 1.125rem; font-weight: 600; }
 .sample-hours small { display: block; margin-top: .15rem; font-size: .8125rem; color: var(--site-muted); }
+.sample-hour-right { display: inline-flex; align-items: center; gap: .6rem; flex: none; }
+.sample-audio-badge { display: inline-flex; align-items: center; gap: .25rem; padding: .2rem .6rem; border-radius: 999px; background: var(--site-date-bg); border: 1px solid var(--site-border); color: var(--site-accent); font-size: .75rem; font-weight: 600; white-space: nowrap; }
 .sample-arrow { font-size: 1.25rem; }
 .sample-toolbar { padding: .65rem 0; border-block: 1px solid var(--site-border); background: var(--site-bg); margin: 1.5rem 0 2rem; }
 .sample-enhanced .sample-toolbar.audio-active { position: sticky; top: 0; z-index: 3; }

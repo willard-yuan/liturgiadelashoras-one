@@ -283,8 +283,15 @@ h1 {
 .daily nav, .daily-result div { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 1rem; }
 .daily nav { border-top: 1px solid var(--site-border); margin-top: .65rem; padding-top: .5rem; font-size: .82rem; }
 .daily a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: .2em; }
-.daily a.daily-action { display: flex; justify-content: center; margin: 1rem auto .25rem; max-width: 19rem; background: var(--site-accent); color: var(--site-on-accent); border-radius: .5rem; text-decoration: none; font-weight: bold; }
-.daily a.daily-action:hover { background: var(--site-accent-hover); }
+.daily-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin: 1rem auto .35rem; }
+.daily a.daily-action { display: inline-flex; justify-content: center; align-items: center; min-width: 11.5rem; padding: 0 1.25rem; background: var(--site-accent); color: var(--site-on-accent); border: 1px solid var(--site-accent); border-radius: .5rem; text-decoration: none; font-weight: bold; }
+.daily a.daily-action:hover { background: var(--site-accent-hover); border-color: var(--site-accent-hover); }
+.daily a.daily-action-secondary { display: inline-flex; justify-content: center; align-items: center; gap: .4rem; min-width: 11.5rem; padding: 0 1.25rem; background: var(--site-date-bg); color: var(--site-accent); border: 1px solid var(--site-accent); border-radius: .5rem; text-decoration: none; font-weight: 600; }
+.daily a.daily-action-secondary:hover { background: var(--site-date-hover); color: var(--site-accent-hover); }
+.daily-audio-note { margin: .35rem 0 .25rem; font-size: .78rem; color: var(--site-muted); }
+@media (max-width: 480px) {
+  .daily a.daily-action, .daily a.daily-action-secondary { width: 100%; max-width: 19rem; }
+}
 .daily .theme-toggle {
   position: absolute;
   top: .4rem;
